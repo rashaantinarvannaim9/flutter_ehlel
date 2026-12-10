@@ -166,7 +166,7 @@ class L10n {
     'plot_creator': {'en': 'Plot Creator', 'mn': 'Өгүүлэмж зохиогч'},
     'continue_my_story': {'en': 'Continue Story', 'mn': 'Түүх үргэлжлүүлэх'},
   };
-    if (languageCode == 'mn') return mn[key] ?? key;
+    if (languageCode == 'mn') return (mn[key] ?? key) as String;
     return key;
   }
 }
