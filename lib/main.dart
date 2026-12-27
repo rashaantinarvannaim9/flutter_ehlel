@@ -30,9 +30,16 @@ Future<void> main() async {
         ChangeNotifierProvider(create: (_) => LocaleProvider()),
         ChangeNotifierProvider(create: (_) => StoryStore(prefs, cloud)),
       ],
-      child: const PhoneFrame(enabled: true, child: MyApp()),
+      child: PhoneFrame(enabled: !_isPhone, child: const MyApp()),
     ),
   );
+}
+
+/// Жинхэнэ утсан дээр утасны хүрээ зурахгүй. Нээх үед нэг удаа шийднэ: дундуур нь солигдвол
+/// нээлттэй дэлгэц хаагдана.
+bool get _isPhone {
+  final view = WidgetsBinding.instance.platformDispatcher.views.first;
+  return view.physicalSize.shortestSide / view.devicePixelRatio < 500;
 }
 
 class MyApp extends StatelessWidget {

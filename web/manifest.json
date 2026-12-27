@@ -1,11 +1,11 @@
 {
-    "name": "flutter_ehlel",
-    "short_name": "flutter_ehlel",
+    "name": "DREAMINK",
+    "short_name": "DREAMINK",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#F6F9FE",
+    "theme_color": "#1E3A7B",
+    "description": "Зохиол унших, бичих апп",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

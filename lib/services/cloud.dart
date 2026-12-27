@@ -88,8 +88,8 @@ class Cloud {
   Stream<AuthState> get authChanges => _client.auth.onAuthStateChange;
   String? get userId => _client.auth.currentUser?.id;
 
-  /// И-мэйл дэх холбоосоор буцаж ирэх хаяг
-  String? get _redirect => kIsWeb ? '${Uri.base.origin}/' : null;
+  /// И-мэйл дэх холбоосоор буцаж ирэх хаяг: апп байрлаж буй хавтас (GitHub Pages дээр /flutter_ehlel/)
+  String? get _redirect => kIsWeb ? Uri.base.resolve('.').toString() : null;
 
   /// false бол и-мэйлээ баталгаажуулах шаардлагатай.
   Future<bool> signUp({
