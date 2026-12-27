@@ -1,44 +1,47 @@
 import 'package:flutter/material.dart';
+import '../widgets/paper_background.dart';
 
 /// DREAMINK App Theme Configuration
-/// Minimal, soft, warm, cozy, elegant design
+/// Лого бэхний палитр: хар хөх, цагаан
 
 class AppTheme {
   // Light Mode Colors
-  static const Color lightBackground = Color(0xFFF5EFE6);
-  static const Color lightPrimary = Color(0xFF6B4F3A);
-  static const Color lightSurface = Color(0xFFFFFCF7);
-  static const Color lightSecondary = Color(0xFFE8DCCB);
-  static const Color lightText = Color(0xFF342820);
-  static const Color lightTextSecondary = Color(0xFF6B5E53);
-  static const Color lightBorder = Color(0xFFE8DCCB);
-  static const Color lightError = Color(0xFFC44A3A);
-  static const Color lightSuccess = Color(0xFF5A8C5A);
+  static const Color lightBackground = Color(0xFFF6F9FE);
+  static const Color lightPrimary = Color(0xFF1E3A7B);
+  static const Color lightSurface = Color(0xFFFFFFFF);
+  static const Color lightSecondary = Color(0xFFE3EBF8);
+  static const Color lightText = Color(0xFF13203F);
+  static const Color lightTextSecondary = Color(0xFF4F5D7C);
+  static const Color lightBorder = Color(0xFFCDD8EA);
+  static const Color lightError = Color(0xFFB3443A);
+  static const Color lightSuccess = Color(0xFF2F7D5B);
 
   // Dark Mode Colors
-  static const Color darkBackground = Color(0xFF211D1A);
-  static const Color darkPrimary = Color(0xFFE8D8C6);
-  static const Color darkSurface = Color(0xFF302923);
-  static const Color darkSecondary = Color(0xFF493D33);
-  static const Color darkText = Color(0xFFF3E9DE);
-  static const Color darkTextSecondary = Color(0xFFB8AA9E);
-  static const Color darkBorder = Color(0xFF493D33);
-  static const Color darkError = Color(0xFFE8A89E);
-  static const Color darkSuccess = Color(0xFF8FC48F);
+  static const Color darkBackground = Color(0xFF0C1530);
+  static const Color darkPrimary = Color(0xFF9DB8F2);
+  static const Color darkSurface = Color(0xFF16234A);
+  static const Color darkSecondary = Color(0xFF22336A);
+  static const Color darkText = Color(0xFFEFF3FC);
+  static const Color darkTextSecondary = Color(0xFFA8B5D3);
+  static const Color darkBorder = Color(0xFF2F4173);
+  static const Color darkError = Color(0xFFFFB4A8);
+  static const Color darkSuccess = Color(0xFF8FD0AE);
 
   // Accent Colors (same for both modes)
-  static const Color accentCoral = Color(0xFFFF8A65);
-  static const Color accentGold = Color(0xFFFFB86B);
-  static const Color accentSage = Color(0xFFA8D5BA);
-  static const Color accentLavender = Color(0xFFD0BCFF);
-  static const Color accentPeach = Color(0xFFFFB5A0);
+  static const Color accentCoral = Color(0xFF8FAAE0);
+  static const Color accentGold = Color(0xFFCFDDF7);
+  static const Color accentSage = Color(0xFFA9D3E8);
+  static const Color accentLavender = Color(0xFFB4B5EA);
+  static const Color star = Color(0xFFD99A2B);
+  static const Color accentPeach = Color(0xFFC3D0F0);
 
   /// Light Theme
   static ThemeData get lightTheme {
     return ThemeData(
       useMaterial3: true,
       brightness: Brightness.light,
-      scaffoldBackgroundColor: lightBackground,
+      scaffoldBackgroundColor: Colors.transparent,
+      pageTransitionsTheme: paperPageTransitions,
       colorScheme: const ColorScheme.light(
         primary: lightPrimary,
         secondary: lightSecondary,
@@ -138,6 +141,14 @@ class AppTheme {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         side: const BorderSide(color: lightBorder),
       ),
+      popupMenuTheme: PopupMenuThemeData(
+        color: lightSurface,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+          side: const BorderSide(color: lightBorder),
+        ),
+      ),
       dividerTheme: const DividerThemeData(
         color: lightBorder,
         thickness: 0.5,
@@ -154,7 +165,7 @@ class AppTheme {
       ),
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: lightSurface,
-        indicatorColor: lightPrimary.withValues(alpha: 0.12),
+        indicatorColor: lightPrimary.withValues(alpha: 0.14),
         labelTextStyle: WidgetStateProperty.resolveWith((states) {
           if (states.contains(WidgetState.selected)) {
             return TextStyle(
@@ -175,7 +186,7 @@ class AppTheme {
           }
           return IconThemeData(color: lightTextSecondary, size: 24);
         }),
-        height: 72,
+        height: 68,
       ),
       dialogTheme: DialogThemeData(
         backgroundColor: lightSurface,
@@ -208,7 +219,8 @@ class AppTheme {
     return ThemeData(
       useMaterial3: true,
       brightness: Brightness.dark,
-      scaffoldBackgroundColor: darkBackground,
+      scaffoldBackgroundColor: Colors.transparent,
+      pageTransitionsTheme: paperPageTransitions,
       colorScheme: const ColorScheme.dark(
         primary: darkPrimary,
         secondary: darkSecondary,
@@ -308,6 +320,14 @@ class AppTheme {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         side: const BorderSide(color: darkBorder),
       ),
+      popupMenuTheme: PopupMenuThemeData(
+        color: darkSurface,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+          side: const BorderSide(color: darkBorder),
+        ),
+      ),
       dividerTheme: const DividerThemeData(
         color: darkBorder,
         thickness: 0.5,
@@ -324,7 +344,7 @@ class AppTheme {
       ),
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: darkSurface,
-        indicatorColor: darkPrimary.withValues(alpha: 0.12),
+        indicatorColor: darkPrimary.withValues(alpha: 0.18),
         labelTextStyle: WidgetStateProperty.resolveWith((states) {
           if (states.contains(WidgetState.selected)) {
             return TextStyle(
@@ -345,7 +365,7 @@ class AppTheme {
           }
           return IconThemeData(color: darkTextSecondary, size: 24);
         }),
-        height: 72,
+        height: 68,
       ),
       dialogTheme: DialogThemeData(
         backgroundColor: darkSurface,
@@ -377,7 +397,7 @@ class AppTheme {
   static TextTheme _textTheme(Color textColor, Color textSecondaryColor) {
     return TextTheme(
       displayLarge: TextStyle(
-        fontFamily: 'Georgia',
+        fontFamily: 'Lora',
         fontSize: 57,
         fontWeight: FontWeight.w400,
         height: 1.12,
@@ -385,7 +405,7 @@ class AppTheme {
         color: textColor,
       ),
       displayMedium: TextStyle(
-        fontFamily: 'Georgia',
+        fontFamily: 'Lora',
         fontSize: 45,
         fontWeight: FontWeight.w400,
         height: 1.16,
@@ -393,7 +413,7 @@ class AppTheme {
         color: textColor,
       ),
       displaySmall: TextStyle(
-        fontFamily: 'Georgia',
+        fontFamily: 'Lora',
         fontSize: 36,
         fontWeight: FontWeight.w400,
         height: 1.22,
@@ -401,7 +421,7 @@ class AppTheme {
         color: textColor,
       ),
       headlineLarge: TextStyle(
-        fontFamily: 'Georgia',
+        fontFamily: 'Lora',
         fontSize: 32,
         fontWeight: FontWeight.w600,
         height: 1.25,
@@ -409,7 +429,7 @@ class AppTheme {
         color: textColor,
       ),
       headlineMedium: TextStyle(
-        fontFamily: 'Georgia',
+        fontFamily: 'Lora',
         fontSize: 28,
         fontWeight: FontWeight.w600,
         height: 1.29,
@@ -417,7 +437,7 @@ class AppTheme {
         color: textColor,
       ),
       headlineSmall: TextStyle(
-        fontFamily: 'Georgia',
+        fontFamily: 'Lora',
         fontSize: 24,
         fontWeight: FontWeight.w600,
         height: 1.33,
@@ -425,7 +445,7 @@ class AppTheme {
         color: textColor,
       ),
       titleLarge: TextStyle(
-        fontFamily: 'Georgia',
+        fontFamily: 'Lora',
         fontSize: 22,
         fontWeight: FontWeight.w600,
         height: 1.27,
@@ -433,7 +453,6 @@ class AppTheme {
         color: textColor,
       ),
       titleMedium: TextStyle(
-        fontFamily: 'system',
         fontSize: 16,
         fontWeight: FontWeight.w600,
         height: 1.5,
@@ -441,7 +460,6 @@ class AppTheme {
         color: textColor,
       ),
       titleSmall: TextStyle(
-        fontFamily: 'system',
         fontSize: 14,
         fontWeight: FontWeight.w600,
         height: 1.43,
@@ -449,7 +467,6 @@ class AppTheme {
         color: textColor,
       ),
       bodyLarge: TextStyle(
-        fontFamily: 'system',
         fontSize: 16,
         fontWeight: FontWeight.w400,
         height: 1.5,
@@ -457,7 +474,6 @@ class AppTheme {
         color: textColor,
       ),
       bodyMedium: TextStyle(
-        fontFamily: 'system',
         fontSize: 14,
         fontWeight: FontWeight.w400,
         height: 1.43,
@@ -465,7 +481,6 @@ class AppTheme {
         color: textColor,
       ),
       bodySmall: TextStyle(
-        fontFamily: 'system',
         fontSize: 12,
         fontWeight: FontWeight.w400,
         height: 1.33,
@@ -473,7 +488,6 @@ class AppTheme {
         color: textSecondaryColor,
       ),
       labelLarge: TextStyle(
-        fontFamily: 'system',
         fontSize: 14,
         fontWeight: FontWeight.w600,
         height: 1.43,
@@ -481,7 +495,6 @@ class AppTheme {
         color: textColor,
       ),
       labelMedium: TextStyle(
-        fontFamily: 'system',
         fontSize: 12,
         fontWeight: FontWeight.w600,
         height: 1.33,
@@ -489,7 +502,6 @@ class AppTheme {
         color: textSecondaryColor,
       ),
       labelSmall: TextStyle(
-        fontFamily: 'system',
         fontSize: 11,
         fontWeight: FontWeight.w600,
         height: 1.45,

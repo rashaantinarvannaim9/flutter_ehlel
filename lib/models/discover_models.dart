@@ -12,6 +12,7 @@ class StoryItem {
     required this.coverImageUrl,
     required this.authorName,
     required this.authorAvatarUrl,
+    this.authorId,
     required this.genre,
     required this.rating,
     required this.readTimeMinutes,
@@ -26,6 +27,9 @@ class StoryItem {
   final String coverImageUrl;
   final String authorName;
   final String authorAvatarUrl;
+
+  /// Бүртгэлтэй хэрэглэгчийн зохиол бол түүний дугаар
+  final String? authorId;
   final String genre;
   final double rating;
   final int readTimeMinutes;
@@ -36,6 +40,7 @@ class StoryItem {
   StoryItem copyWith({
     bool? isFavorite,
     bool? isBookmarked,
+    double? rating,
   }) {
     return StoryItem(
       id: id,
@@ -44,8 +49,9 @@ class StoryItem {
       coverImageUrl: coverImageUrl,
       authorName: authorName,
       authorAvatarUrl: authorAvatarUrl,
+      authorId: authorId,
       genre: genre,
-      rating: rating,
+      rating: rating ?? this.rating,
       readTimeMinutes: readTimeMinutes,
       isFeatured: isFeatured,
       isFavorite: isFavorite ?? this.isFavorite,
@@ -173,8 +179,26 @@ enum SortBy {
   rating,
 }
 
+/// Түүхийн төрлүүд
+const storyGenres = [
+  'Fantasy',
+  'Romance',
+  'Sci-Fi',
+  'Mystery',
+  'Thriller',
+  'Historical Fiction',
+  'Literary Fiction',
+  'Self-Help',
+  'Horror',
+  'Young Adult',
+  'Non-Fiction',
+];
+
 /// Sample data for Discover screen
 class DiscoverSampleData {
+  static List<StoryItem> get allStories =>
+      [...featuredStories, ...trendingStories, ...recommendedStories];
+
   static List<StoryItem> get featuredStories => [
         StoryItem(
           id: '1',

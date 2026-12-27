@@ -7,17 +7,60 @@ environment:
   sdk: ^3.14.0
 
 dependencies:
+  archive: ^4.8.3
+  file_selector: ^1.1.0
   flutter:
     sdk: flutter
   flutter_localizations:
     sdk: flutter
+  flutter_quill: ^11.6.0
   flutter_svg: ^2.5.1
+  image_picker: ^1.2.4
   provider: ^6.1.2
   shared_preferences: ^2.2.3
+  supabase_flutter: ^2.18.6
+  xml: ^7.2.0
 
 flutter:
   uses-material-design: true
   assets:
+    - assets/background_light.jpg
+    - assets/background_dark.jpg
     - assets/dreamink_logo.png
     - assets/dreamink_logo_light.png
     - assets/dreamink-sketch-paper-v5.svg
+  fonts:
+    - family: Lora
+      fonts:
+        - asset: assets/fonts/Lora.ttf
+    # Түүх бичих фонтууд. Бүгд Ө, Ү үсэгтэй, нээлттэй (OFL) лицензтэй.
+    - family: Tinos
+      fonts:
+        - asset: assets/fonts/Tinos-Regular.ttf
+        - asset: assets/fonts/Tinos-Bold.ttf
+          weight: 700
+    - family: Arimo
+      fonts:
+        - asset: assets/fonts/Arimo.ttf
+    - family: Carlito
+      fonts:
+        - asset: assets/fonts/Carlito-Regular.ttf
+        - asset: assets/fonts/Carlito-Bold.ttf
+          weight: 700
+    - family: PT Serif
+      fonts:
+        - asset: assets/fonts/PTSerif-Regular.ttf
+        - asset: assets/fonts/PTSerif-Bold.ttf
+          weight: 700
+    - family: Playfair Display
+      fonts:
+        - asset: assets/fonts/Playfair.ttf
+    - family: Caveat
+      fonts:
+        - asset: assets/fonts/Caveat.ttf
+    - family: Comfortaa
+      fonts:
+        - asset: assets/fonts/Comfortaa.ttf
+    - family: PT Mono
+      fonts:
+        - asset: assets/fonts/PTMono.ttf

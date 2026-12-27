@@ -12,7 +12,7 @@ enum AppThemeMode {
 class ThemeProvider extends ChangeNotifier {
   static const String _themeModeKey = 'app_theme_mode';
 
-  AppThemeMode _themeMode = AppThemeMode.system;
+  AppThemeMode _themeMode = AppThemeMode.light;
 
   AppThemeMode get themeMode => _themeMode;
 
@@ -23,7 +23,7 @@ class ThemeProvider extends ChangeNotifier {
   /// Load saved theme mode from SharedPreferences
   Future<void> _loadThemeMode() async {
     final prefs = await SharedPreferences.getInstance();
-    final modeIndex = prefs.getInt(_themeModeKey) ?? 0;
+    final modeIndex = prefs.getInt(_themeModeKey) ?? AppThemeMode.light.index;
     _themeMode = AppThemeMode.values[modeIndex];
     notifyListeners();
   }
