@@ -155,6 +155,7 @@ class BookTile extends StatelessWidget {
               children: [
                 BookCover(
                   storyId: story.id,
+                  cover: story.coverImageUrl,
                   title: story.title,
                   genre: story.genre,
                   author: showAuthor ? story.authorName : null,

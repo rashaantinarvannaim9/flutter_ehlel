@@ -22,6 +22,7 @@ class StoryItem {
   final String id;
   final String title;
   final String description;
+  /// Зохиолч сонгосон хавтас (BookCover.cover). Хоосон бол өөрийн эсвэл төрлийн зураг.
   final String coverImageUrl;
   final String authorName;
   final String authorAvatarUrl;
@@ -74,7 +75,7 @@ class AuthorItem {
   ];
 }
 
-/// AI Tool model for AI Tools Preview
+/// AI хэрэгсэл. [id] нь supabase/functions/ai доторх нэртэй ижил.
 class AIToolItem {
   const AIToolItem({
     required this.id,
@@ -262,7 +263,7 @@ class DiscoverSampleData {
 
   static List<AIToolItem> get aiTools => [
         AIToolItem(
-          id: 'ai1',
+          id: 'ideas',
           title: 'Санаа үүсгэгч',
           description: 'Өвөрмөц түүхийн санаагаар бүтээлч сэтгэлгээгээ асаа',
           iconName: 'lightbulb',
@@ -270,21 +271,21 @@ class DiscoverSampleData {
           isNew: true,
         ),
         AIToolItem(
-          id: 'ai2',
+          id: 'improve',
           title: 'AI бичих туслах',
           description: 'Ухаалаг зөвлөмжөөр бичвэрээ сайжруул',
           iconName: 'auto_fix_high',
           color: AppTheme.accentCoral,
         ),
         AIToolItem(
-          id: 'ai3',
+          id: 'outline',
           title: 'Өгүүлэмж зохиогч',
           description: 'Бүтэцтэй заавраар сонирхолтой өрнөл бүтээ',
           iconName: 'timeline',
           color: AppTheme.accentSage,
         ),
         AIToolItem(
-          id: 'ai4',
+          id: 'continue',
           title: 'Түүхээ үргэлжлүүл',
           description: 'Гацах хэрэггүй — дараагийн үйл явдлыг AI санал болгоё',
           iconName: 'arrow_forward',

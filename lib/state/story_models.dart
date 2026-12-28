@@ -3,8 +3,7 @@ import 'dart:math';
 import '../models/discover_models.dart';
 
 /// Минутад 180 үг уншина гэж тооцно.
-int countWords(String text) =>
-    text.split(RegExp(r'\s+')).where((word) => word.isNotEmpty).length;
+int countWords(String text) => text.split(RegExp(r'\s+')).where((word) => word.isNotEmpty).length;
 
 int readingMinutes(int words) => (words / 180).ceil().clamp(1, 999);
 
@@ -27,6 +26,7 @@ class UserStory {
     required this.updatedAt,
     this.published = false,
     this.delta,
+    this.cover,
   });
 
   static const maxTitleLength = 300;
@@ -41,6 +41,9 @@ class UserStory {
   /// Фонт, хэмжээ, өнгө зэрэг хэлбэржүүлэлт (Quill Delta JSON). Хуучин түүхэд байхгүй.
   final String? delta;
 
+  /// 'art:<id>' бол бэлэн зураг, бусад нь серверт байгаа зургийн зам. null бол төрлийн зураг.
+  final String? cover;
+
   int get words => countWords(body);
 
   Map<String, dynamic> toJson() => {
@@ -51,6 +54,7 @@ class UserStory {
     'updatedAt': updatedAt.toIso8601String(),
     'published': published,
     if (delta != null) 'delta': delta,
+    if (cover != null) 'cover': cover,
   };
 
   factory UserStory.fromJson(Map<String, dynamic> json) => UserStory(
@@ -61,6 +65,7 @@ class UserStory {
     updatedAt: DateTime.parse(json['updatedAt'] as String),
     published: json['published'] as bool,
     delta: json['delta'] as String?,
+    cover: json['cover'] as String?,
   );
 }
 

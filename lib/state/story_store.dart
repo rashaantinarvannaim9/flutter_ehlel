@@ -158,6 +158,7 @@ class StoryStore extends ChangeNotifier {
               body: story.body,
               delta: story.delta,
               genre: story.genre,
+              cover: story.cover,
               updatedAt: story.updatedAt,
             ),
         ];
@@ -362,11 +363,14 @@ class StoryStore extends ChangeNotifier {
   List<UserStory> get userStories =>
       [..._userStories]..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
 
+  String coverUrl(String? cover) =>
+      cover == null || cover.startsWith('art:') ? cover ?? '' : cloud?.coverUrl(cover) ?? '';
+
   StoryItem itemOf(UserStory story) => StoryItem(
     id: story.id,
     title: story.title,
     description: story.body,
-    coverImageUrl: '',
+    coverImageUrl: coverUrl(story.cover),
     authorId: _uid,
     authorName: userName,
     authorAvatarUrl: '',
@@ -645,7 +649,18 @@ class StoryStore extends ChangeNotifier {
     await _saveStories();
   }
 
+  /// Хэрэггүй болсон зургийг серверээс арилгана. Болохгүй бол зүгээр үлдэнэ.
+  Future<void> discardCover(String? cover) async {
+    if (cloud == null || cover == null || cover.startsWith('art:')) return;
+    try {
+      await cloud!.deleteCover(cover);
+    } catch (error) {
+      debugPrint('Хуучин хавтас устгаж чадсангүй: $error');
+    }
+  }
+
   Future<void> deleteStory(String id) async {
+    unawaited(discardCover(userStory(id)?.cover));
     _userStories = _userStories.where((story) => story.id != id).toList();
     if (cloud != null) {
       _touched.add(id);

@@ -12,10 +12,18 @@ const _highlights = ['#66D3968C', '#66E0C54F', '#66839958', '#664FA3B5', '#668F7
 
 /// Word-ийн лент шиг хэлбэржүүлэх хэрэгсэл
 class EditorToolbar extends StatelessWidget {
-  const EditorToolbar({super.key, required this.controller, required this.focusNode});
+  const EditorToolbar({
+    super.key,
+    required this.controller,
+    required this.focusNode,
+    required this.leading,
+  });
 
   final QuillController controller;
   final FocusNode focusNode;
+
+  /// Товчнуудын эхэнд байх нэмэлт товч (AI)
+  final Widget leading;
 
   void _apply(Attribute<dynamic> attribute) {
     controller.formatSelection(attribute);
@@ -234,6 +242,8 @@ class EditorToolbar extends StatelessWidget {
     );
 
     return [
+      leading,
+      divider,
       toggle(Icons.format_bold_rounded, 'bold', Attribute.bold),
       toggle(Icons.format_italic_rounded, 'italic', Attribute.italic),
       toggle(Icons.format_underline_rounded, 'underline', Attribute.underline),

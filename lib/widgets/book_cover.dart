@@ -48,11 +48,15 @@ class CoverPalette {
   }
 }
 
+/// Бэлэн зургийн хавтас: 'art:<зохиолын id>'
+const artPrefix = 'art:';
+
 /// Номын хавтас. Сонгодог зохиол бүр өөрийн зурагтай (assets/covers), бусад нь төрлийнхөө зурагтай.
 class BookCover extends StatelessWidget {
   const BookCover({
     super.key,
     this.storyId,
+    this.cover = '',
     required this.title,
     required this.genre,
     this.author,
@@ -61,6 +65,9 @@ class BookCover extends StatelessWidget {
   });
 
   final String? storyId;
+
+  /// Зохиолч өөрөө сонгосон хавтас: [artPrefix]-тэй бэлэн зураг, эсвэл зургийн хаяг
+  final String cover;
   final String title;
   final String genre;
   final String? author;
@@ -74,7 +81,8 @@ class BookCover extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = CoverPalette.of(genre, title);
-    final id = storyId;
+    final id = cover.startsWith(artPrefix) ? cover.substring(artPrefix.length) : storyId;
+    final hasPhoto = cover.startsWith('http');
     // Урт үг мөрөнд багтахгүй бол дундуураа тасрахын оронд үсэг нь жижгэрнэ.
     final longest = title.split(RegExp(r'\s+')).fold(0, (n, word) => math.max(n, word.length));
     final titleScale = longest > 10 ? 10 / longest : 1.0;
@@ -105,7 +113,18 @@ class BookCover extends StatelessWidget {
                 child: Stack(
                   fit: StackFit.expand,
                   children: [
-                    if (hasArt)
+                    if (hasPhoto)
+                      Image.network(
+                        cover,
+                        fit: BoxFit.cover,
+                        excludeFromSemantics: true,
+                        filterQuality: FilterQuality.medium,
+                        // Ачаалж байх үед, эсвэл нээгдэхгүй бол төрлийн зураг харагдана.
+                        frameBuilder: (_, child, frame, sync) =>
+                            sync || frame != null ? child : drawn,
+                        errorBuilder: (_, _, _) => drawn,
+                      )
+                    else if (hasArt)
                       ColoredBox(
                         color: palette.base,
                         child: Image.asset(
@@ -119,6 +138,17 @@ class BookCover extends StatelessWidget {
                     else
                       drawn,
                     const CustomPaint(painter: _ShadePainter()),
+                    // Цайвар зураг дээр ч гарчиг уншигдана.
+                    if (hasPhoto)
+                      const DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.center,
+                            colors: [Color(0xA6000000), Color(0x00000000)],
+                          ),
+                        ),
+                      ),
                     Padding(
                       padding: EdgeInsets.fromLTRB(w * .12, w * .1, w * .08, w * .1),
                       // Хавтас бол зураг тул үсэг нь хавтастайгаа хамт томорно.
@@ -135,7 +165,7 @@ class BookCover extends StatelessWidget {
                                 fontSize: w * .112 * titleScale,
                                 height: 1.18,
                                 fontWeight: FontWeight.w700,
-                                color: palette.accent,
+                                color: hasPhoto ? Colors.white : palette.accent,
                               ),
                             ),
                             const Spacer(),

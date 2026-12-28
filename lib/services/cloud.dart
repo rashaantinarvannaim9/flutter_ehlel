@@ -8,6 +8,13 @@ import '../state/story_models.dart';
 /// Хэрэглэгчийн нэр (@username) өөр хүнд бүртгэлтэй
 class UsernameTaken implements Exception {}
 
+/// AI хариулж чадсангүй. [code] нь 'ai_<code>' орчуулгын түлхүүр болно.
+class AiFailure implements Exception {
+  const AiFailure(this.code);
+
+  final String code;
+}
+
 class CloudProfile {
   const CloudProfile({
     required this.id,
@@ -80,7 +87,23 @@ class Cloud {
   final SupabaseClient _client;
 
   static const _author = 'author:profiles!author_id(id,nickname,photo_path)';
-  static const _listColumns = 'id,title,genre,excerpt,words,$_author';
+  String get _listColumns => 'id,title,genre,excerpt,words,$_author${_hasCovers ? ',cover' : ''}';
+
+  /// Серверт хавтасны багана нэмэгдсэн үү (supabase/schema.sql-ийг дахин ажиллуулсан эсэх)
+  bool get hasCovers => _hasCovers;
+  bool _hasCovers = true;
+
+  /// Багана хараахан байхгүй бол хавтасгүйгээр дахин оролдоно.
+  Future<T> _withCovers<T>(Future<T> Function() action) async {
+    try {
+      return await action();
+    } on PostgrestException catch (error) {
+      if (error.code != '42703' && error.code != 'PGRST204') rethrow;
+      _hasCovers = false;
+      return action();
+    }
+  }
+
   static const _publishedLimit = 200;
 
   // --- Бүртгэл -------------------------------------------------------------
@@ -127,18 +150,22 @@ class Cloud {
   Future<CloudSnapshot> fetchAll(String uid) async {
     final (profile, own, others, likes, ratings, works, stats) = await (
       fetchProfile(uid),
-      _client
-          .from('stories')
-          .select('id,title,body,delta,genre,published,updated_at')
-          .eq('author_id', uid),
-      _client
-          .from('stories')
-          .select(_listColumns)
-          .eq('published', true)
-          .not('author_id', 'is', null)
-          .neq('author_id', uid)
-          .order('updated_at', ascending: false)
-          .limit(_publishedLimit),
+      _withCovers(
+        () async => await _client
+            .from('stories')
+            .select('id,title,body,delta,genre,published,updated_at${_hasCovers ? ',cover' : ''}')
+            .eq('author_id', uid),
+      ),
+      _withCovers(
+        () async => await _client
+            .from('stories')
+            .select(_listColumns)
+            .eq('published', true)
+            .not('author_id', 'is', null)
+            .neq('author_id', uid)
+            .order('updated_at', ascending: false)
+            .limit(_publishedLimit),
+      ),
       _client.from('likes').select('story_id'),
       _client.from('ratings').select('story_id,stars'),
       _client
@@ -178,6 +205,7 @@ class Cloud {
             title: row['title'] as String,
             body: row['body'] as String,
             delta: row['delta'] as String?,
+            cover: row['cover'] as String?,
             genre: knownGenre(row['genre']),
             published: row['published'] as bool,
             updatedAt: DateTime.parse(row['updated_at'] as String).toLocal(),
@@ -231,7 +259,9 @@ class Cloud {
 
   String? photoUrl(String? path) => path == null ? null : _avatars.getPublicUrl(path);
 
-  Future<String> uploadPhoto(String uid, Uint8List bytes) async {
+  Future<String> uploadPhoto(String uid, Uint8List bytes) => _upload(_avatars, uid, bytes);
+
+  static Future<String> _upload(StorageFileApi bucket, String uid, Uint8List bytes) async {
     final (extension, type) = switch (bytes) {
       [0x89, 0x50, ...] => ('png', 'image/png'),
       [0x47, 0x49, ...] => ('gif', 'image/gif'),
@@ -240,7 +270,7 @@ class Cloud {
     };
     // Нэр нь шинэ байснаар browser хуучин зургийг санахгүй.
     final path = '$uid/${DateTime.now().millisecondsSinceEpoch}.$extension';
-    await _avatars.uploadBinary(path, bytes, fileOptions: FileOptions(contentType: type));
+    await bucket.uploadBinary(path, bytes, fileOptions: FileOptions(contentType: type));
     return path;
   }
 
@@ -253,18 +283,22 @@ class Cloud {
   ) async {
     final (profile, works, stories) = await (
       fetchProfile(id),
-      _client
-          .from('profile_works')
-          .select('story:stories($_listColumns)')
-          .eq('user_id', id)
-          .order('created_at', ascending: false),
-      _client
-          .from('stories')
-          .select(_listColumns)
-          .eq('author_id', id)
-          .eq('published', true)
-          .order('updated_at', ascending: false)
-          .limit(_publishedLimit),
+      _withCovers(
+        () async => await _client
+            .from('profile_works')
+            .select('story:stories($_listColumns)')
+            .eq('user_id', id)
+            .order('created_at', ascending: false),
+      ),
+      _withCovers(
+        () async => await _client
+            .from('stories')
+            .select(_listColumns)
+            .eq('author_id', id)
+            .eq('published', true)
+            .order('updated_at', ascending: false)
+            .limit(_publishedLimit),
+      ),
     ).wait;
     final samples = {for (final story in DiscoverSampleData.allStories) story.id: story};
     return (
@@ -289,7 +323,11 @@ class Cloud {
       id: row['id'] as String,
       title: row['title'] as String,
       description: row['excerpt'] as String,
-      coverImageUrl: '',
+      coverImageUrl: switch (row['cover'] as String?) {
+        null => '',
+        final cover when cover.startsWith('art:') => cover,
+        final cover => coverUrl(cover),
+      },
       authorId: author?['id'] as String?,
       authorName: author?['nickname'] as String? ?? '',
       authorAvatarUrl: photoUrl(author?['photo_path'] as String?) ?? '',
@@ -304,17 +342,58 @@ class Cloud {
     return (body: row['body'] as String, delta: row['delta'] as String?);
   }
 
-  Future<void> saveStory(String uid, UserStory story) => _client.from('stories').upsert({
-    'id': story.id,
-    'author_id': uid,
-    'title': story.title,
-    // Postgres тэг тэмдэгтийг хүлээж авдаггүй.
-    'body': story.body.replaceAll('\x00', ''),
-    'delta': story.delta?.replaceAll(r'\u0000', ''),
-    'genre': story.genre,
-    'published': story.published,
-    'updated_at': story.updatedAt.toUtc().toIso8601String(),
-  });
+  Future<void> saveStory(String uid, UserStory story) => _withCovers(
+    () async => await _client.from('stories').upsert({
+      'id': story.id,
+      'author_id': uid,
+      'title': story.title,
+      // Postgres тэг тэмдэгтийг хүлээж авдаггүй.
+      'body': story.body.replaceAll('\x00', ''),
+      'delta': story.delta?.replaceAll(r'\u0000', ''),
+      'genre': story.genre,
+      'published': story.published,
+      'updated_at': story.updatedAt.toUtc().toIso8601String(),
+      if (_hasCovers) 'cover': story.cover,
+    }),
+  );
+
+  StorageFileApi get _covers => _client.storage.from('covers');
+
+  String coverUrl(String path) => _covers.getPublicUrl(path);
+  Future<String> uploadCover(String uid, Uint8List bytes) => _upload(_covers, uid, bytes);
+  Future<void> deleteCover(String path) => _covers.remove([path]);
+
+  // --- AI ----------------------------------------------------------------------
+
+  /// supabase/functions/ai. Түлхүүр нь зөвхөн тэнд байна.
+  Future<String> askAi(String tool, String text) async {
+    try {
+      final response = await _client.functions.invoke('ai', body: {'tool': tool, 'text': text});
+      return (response.data as Map<String, dynamic>)['text'] as String;
+    } on FunctionException catch (error) {
+      final details = error.details;
+      final code = details is Map ? details['error'] : null;
+      debugPrint('AI: ${error.status} $code');
+      const known = {
+        'not_ready',
+        'sign_in',
+        'user_limit',
+        'app_limit',
+        'too_long',
+        'busy',
+        'refused',
+      };
+      if (known.contains(code)) throw AiFailure(code as String);
+      throw AiFailure(switch (error.status) {
+        401 => 'sign_in',
+        404 => 'not_ready',
+        _ => 'failed',
+      });
+    } catch (error) {
+      debugPrint('AI: $error');
+      throw const AiFailure('failed');
+    }
+  }
 
   Future<void> deleteStory(String id) => _client.from('stories').delete().eq('id', id);
 

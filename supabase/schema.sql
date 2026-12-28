@@ -249,3 +249,74 @@ create policy "add own avatar" on storage.objects for insert to authenticated
 drop policy if exists "delete own avatar" on storage.objects;
 create policy "delete own avatar" on storage.objects for delete to authenticated
   using (bucket_id = 'avatars' and (storage.foldername(name))[1] = (select auth.uid())::text);
+
+-- ---------------------------------------------------------------------------
+-- Зохиолын хавтас
+-- ---------------------------------------------------------------------------
+
+-- 'art:<id>' бол апп доторх бэлэн зураг, бусад нь covers bucket доторх зам. Хоосон бол төрлийн зураг.
+alter table public.stories add column if not exists cover text
+  check (char_length(cover) <= 200 and (cover like 'art:%' or cover like author_id::text || '/%'));
+
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('covers', 'covers', true, 2097152,
+  array['image/jpeg', 'image/png', 'image/webp', 'image/gif'])
+on conflict (id) do nothing;
+
+drop policy if exists "read own cover" on storage.objects;
+create policy "read own cover" on storage.objects for select to authenticated
+  using (bucket_id = 'covers' and (storage.foldername(name))[1] = (select auth.uid())::text);
+drop policy if exists "add own cover" on storage.objects;
+create policy "add own cover" on storage.objects for insert to authenticated
+  with check (bucket_id = 'covers' and (storage.foldername(name))[1] = (select auth.uid())::text);
+drop policy if exists "delete own cover" on storage.objects;
+create policy "delete own cover" on storage.objects for delete to authenticated
+  using (bucket_id = 'covers' and (storage.foldername(name))[1] = (select auth.uid())::text);
+
+-- ---------------------------------------------------------------------------
+-- AI хэрэгслийн өдрийн хязгаар (supabase/functions/ai)
+-- ---------------------------------------------------------------------------
+
+create table if not exists public.ai_usage (
+  user_id uuid not null references auth.users (id) on delete cascade,
+  day date not null,
+  uses integer not null default 1,
+  primary key (user_id, day)
+);
+create index if not exists ai_usage_day on public.ai_usage (day);
+alter table public.ai_usage enable row level security;
+revoke all on public.ai_usage from anon, authenticated;
+
+-- Нэг хүн өдөрт 10, бүх хүн нийлээд өдөрт 100 удаа. AI үнэтэй тул тоог эндээс өөрчилнө.
+create or replace function public.use_ai()
+returns text
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  today date := (now() at time zone 'Asia/Ulaanbaatar')::date;
+  mine integer;
+begin
+  if (select auth.uid()) is null then
+    raise exception 'not signed in' using errcode = '42501';
+  end if;
+  -- Зэрэг ирсэн хүсэлтүүд хязгаарыг давахаас сэргийлнэ.
+  perform pg_advisory_xact_lock(hashtext('use_ai'));
+  select uses into mine from public.ai_usage where user_id = (select auth.uid()) and day = today;
+  if mine >= 10 then
+    return 'user_limit';
+  end if;
+  if (select coalesce(sum(uses), 0) from public.ai_usage where day = today) >= 100 then
+    return 'app_limit';
+  end if;
+  insert into public.ai_usage (user_id, day) values ((select auth.uid()), today)
+  on conflict (user_id, day) do update set uses = public.ai_usage.uses + 1;
+  return 'ok';
+end;
+$$;
+revoke execute on function public.use_ai() from public, anon;
+grant execute on function public.use_ai() to authenticated;
+
+-- API шинэ багана, функцийг шууд харна.
+notify pgrst, 'reload schema';

@@ -14,6 +14,7 @@ import '../widgets/common_widgets.dart';
 import '../widgets/daily_cards.dart';
 import '../widgets/story_feedback.dart';
 import 'discover_screen.dart';
+import 'ai_screen.dart';
 import 'edit_profile_screen.dart';
 import 'story_editor_screen.dart';
 import 'story_list_screen.dart';
@@ -221,11 +222,8 @@ class WriteScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final drafts = context
-        .watch<StoryStore>()
-        .userStories
-        .where((story) => !story.published)
-        .toList();
+    final store = context.watch<StoryStore>();
+    final drafts = store.userStories.where((story) => !story.published).toList();
 
     return _Page(
       children: [
@@ -264,6 +262,7 @@ class WriteScreen extends StatelessWidget {
           ),
         for (final story in drafts)
           StoryRow(
+            cover: store.itemOf(story).coverImageUrl,
             title: story.title,
             genre: story.genre,
             meta: '${story.words} ${context.tr('words').toLowerCase()}',
@@ -271,10 +270,7 @@ class WriteScreen extends StatelessWidget {
           ),
         SectionHeader(title: context.tr('ai_writing_tools'), showAction: false),
         for (final tool in DiscoverSampleData.aiTools)
-          AIToolRow(
-            tool: tool,
-            onTap: () => showMessage(context, '${tool.title} ${context.tr('coming_soon')}'),
-          ),
+          AIToolRow(tool: tool, onTap: () => openAiTool(context, tool)),
       ],
     );
   }
@@ -538,6 +534,7 @@ class _FavoriteWorks extends StatelessWidget {
                         children: [
                           BookCover(
                             storyId: story.id,
+                            cover: story.coverImageUrl,
                             title: story.title,
                             genre: story.genre,
                             width: 52,

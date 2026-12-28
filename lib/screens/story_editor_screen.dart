@@ -10,9 +10,12 @@ import '../l10n/app_localizations.dart';
 import '../models/discover_models.dart';
 import '../services/story_files.dart';
 import '../state/story_store.dart';
+import '../widgets/book_cover.dart';
 import '../widgets/common_widgets.dart';
+import '../widgets/cover_picker.dart';
 import '../widgets/editor_toolbar.dart';
 import '../widgets/story_rich_text.dart';
+import 'ai_screen.dart';
 
 void openEditor(BuildContext context, [UserStory? story]) {
   Navigator.of(context)
@@ -46,6 +49,8 @@ class _StoryEditorScreenState extends State<StoryEditorScreen> {
   late final String _id = widget.story?.id ?? newStoryId();
   late String _genre = widget.story?.genre ?? 'Fantasy';
   late bool _published = widget.story?.published ?? false;
+  late String? _cover = widget.story?.cover;
+  bool _uploading = false;
   Timer? _timer;
   bool _dirty = false;
 
@@ -95,6 +100,7 @@ class _StoryEditorScreenState extends State<StoryEditorScreen> {
         genre: _genre,
         updatedAt: DateTime.now(),
         published: _published,
+        cover: _cover,
       ),
     );
     if (mounted) setState(() => _dirty = false);
@@ -125,6 +131,78 @@ class _StoryEditorScreenState extends State<StoryEditorScreen> {
             ? (_store.cloud == null ? 'publish_done' : 'publish_done_online')
             : 'unpublish_done',
       ),
+    );
+  }
+
+  Future<void> _changeCover() async {
+    final cloud = _store.cloud;
+    if (_uploading) return;
+    // Сервер дээр хавтас хадгалах газар хараахан бэлэн биш
+    if (cloud != null && !cloud.hasCovers) {
+      showMessage(context, context.tr('cover_not_ready'));
+      return;
+    }
+    final uid = cloud?.userId;
+    final choice = await pickCover(
+      context,
+      title: _title.text.trim(),
+      genre: _genre,
+      canUpload: uid != null,
+    );
+    if (choice == null || !mounted) return;
+    var cover = choice.cover;
+    if (choice.photo case final photo?) {
+      setState(() => _uploading = true);
+      try {
+        cover = await cloud!.uploadCover(uid!, photo);
+      } catch (error) {
+        debugPrint('Хавтас илгээж чадсангүй: $error');
+        if (mounted) showMessage(context, context.tr('cover_failed'));
+        return;
+      } finally {
+        if (mounted) setState(() => _uploading = false);
+      }
+      if (!mounted) return;
+    }
+    final old = _cover;
+    if (cover == old) return;
+    _cover = cover;
+    _changed();
+    _save();
+    await _store.sendNow();
+    if (_store.isSent(_id)) await _store.discardCover(old);
+  }
+
+  void _openAi(AIToolItem tool) {
+    final selection = _body.selection;
+    final all = _body.document.toPlainText();
+    final end = all.length - 1;
+    var (start, length) = (end, 0);
+    var text = '';
+    if (tool.id == 'improve') {
+      if (selection.isCollapsed) {
+        showMessage(context, context.tr('ai_select_first'));
+        return;
+      }
+      start = selection.start.clamp(0, end);
+      length = selection.end.clamp(0, end) - start;
+      text = all.substring(start, start + length);
+    } else if (tool.id == 'continue') {
+      text = _text;
+    }
+    openAiTool(
+      context,
+      tool,
+      text: text,
+      onInsert: (result) {
+        final inserted = length > 0 || _text.trim().isEmpty ? result : '\n$result';
+        _body.replaceText(
+          start,
+          length,
+          inserted,
+          TextSelection.collapsed(offset: start + inserted.length),
+        );
+      },
     );
   }
 
@@ -237,7 +315,23 @@ class _StoryEditorScreenState extends State<StoryEditorScreen> {
         ),
         body: Column(
           children: [
-            EditorToolbar(controller: _body, focusNode: _bodyFocus),
+            EditorToolbar(
+              controller: _body,
+              focusNode: _bodyFocus,
+              leading: PopupMenuButton<AIToolItem>(
+                tooltip: context.tr('ai_assist'),
+                onSelected: _openAi,
+                itemBuilder: (_) => [
+                  for (final tool in DiscoverSampleData.aiTools)
+                    PopupMenuItem(value: tool, child: Text(tool.title)),
+                ],
+                child: SizedBox(
+                  width: 42,
+                  height: 40,
+                  child: Icon(Icons.auto_awesome_rounded, size: 22, color: colors.primary),
+                ),
+              ),
+            ),
             Expanded(
               child: SingleChildScrollView(
                 controller: _scroll,
@@ -285,15 +379,55 @@ class _StoryEditorScreenState extends State<StoryEditorScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          TextField(
-            controller: _title,
-            onChanged: (_) => _changed(),
-            maxLines: null,
-            inputFormatters: [LengthLimitingTextInputFormatter(UserStory.maxTitleLength)],
-            textInputAction: TextInputAction.next,
-            onSubmitted: (_) => _bodyFocus.requestFocus(),
-            style: titleStyle,
-            decoration: _plain(context.tr('story_title'), titleStyle),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: _title,
+                  onChanged: (_) => _changed(),
+                  maxLines: null,
+                  inputFormatters: [LengthLimitingTextInputFormatter(UserStory.maxTitleLength)],
+                  textInputAction: TextInputAction.next,
+                  onSubmitted: (_) => _bodyFocus.requestFocus(),
+                  style: titleStyle,
+                  decoration: _plain(context.tr('story_title'), titleStyle),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Tooltip(
+                message: context.tr('cover_title'),
+                child: GestureDetector(
+                  onTap: _changeCover,
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      BookCover(
+                        title: _title.text.trim(),
+                        genre: _genre,
+                        cover: _store.coverUrl(_cover),
+                        width: 60,
+                      ),
+                      if (_uploading)
+                        const CircularProgressIndicator()
+                      else
+                        Positioned(
+                          right: 4,
+                          bottom: 4,
+                          child: Container(
+                            padding: const EdgeInsets.all(4),
+                            decoration: BoxDecoration(
+                              color: colors.primary,
+                              shape: BoxShape.circle,
+                            ),
+                            child: Icon(Icons.edit_rounded, size: 12, color: colors.onPrimary),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
           ),
           Align(
             alignment: Alignment.centerLeft,

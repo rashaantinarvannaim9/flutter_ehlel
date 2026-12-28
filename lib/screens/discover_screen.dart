@@ -8,6 +8,7 @@ import '../state/story_store.dart';
 import '../theme/app_theme.dart';
 import '../widgets/common_widgets.dart';
 import '../widgets/daily_cards.dart';
+import 'ai_screen.dart';
 import 'story_list_screen.dart';
 import 'story_reader_screen.dart';
 
@@ -140,6 +141,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
         for (final story in results)
           StoryRow(
             storyId: story.id,
+            cover: story.coverImageUrl,
             title: story.title,
             genre: story.genre,
             meta: '${story.authorName} · ${context.l10n.genre(story.genre)}',
@@ -199,10 +201,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
       ),
       SectionHeader(title: context.tr('ai_tools_preview'), showAction: false),
       for (final tool in DiscoverSampleData.aiTools)
-        AIToolRow(
-          tool: tool,
-          onTap: () => showMessage(context, '${tool.title} ${context.tr('coming_soon')}'),
-        ),
+        AIToolRow(tool: tool, onTap: () => openAiTool(context, tool)),
     ];
   }
 }
