@@ -369,10 +369,18 @@ class DiscoverSearchBar extends StatelessWidget {
 
 /// Author card for Popular Authors section
 class AuthorCard extends StatelessWidget {
-  const AuthorCard({super.key, required this.author, this.onFollowTap});
+  const AuthorCard({
+    super.key,
+    required this.author,
+    required this.isFollowing,
+    required this.onTap,
+    required this.onFollowTap,
+  });
 
   final AuthorItem author;
-  final VoidCallback? onFollowTap;
+  final bool isFollowing;
+  final VoidCallback onTap;
+  final VoidCallback onFollowTap;
 
   @override
   Widget build(BuildContext context) {
@@ -381,41 +389,40 @@ class AuthorCard extends StatelessWidget {
       width: 124,
       child: Column(
         children: [
-          InitialAvatar(name: author.name, radius: 40),
-          const SizedBox(height: 12),
-          Text(
-            author.name,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontFamily: 'Lora',
-              fontSize: 15,
-              fontWeight: FontWeight.w600,
-              color: colors.onSurface,
+          InkWell(
+            onTap: onTap,
+            child: Column(
+              children: [
+                InitialAvatar(name: author.name, radius: 40),
+                const SizedBox(height: 12),
+                Text(
+                  author.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontFamily: 'Lora',
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                    color: colors.onSurface,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                MetaText('${author.stories.length} ${context.tr('works')}'),
+              ],
             ),
-          ),
-          const SizedBox(height: 2),
-          MetaText(
-            '${_formatCount(author.followersCount)} ${context.tr('followers').toLowerCase()}',
           ),
           const SizedBox(height: 10),
           OutlinedButton(
             onPressed: onFollowTap,
             style: OutlinedButton.styleFrom(
               padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
-              backgroundColor: author.isFollowing ? colors.secondary : null,
+              backgroundColor: isFollowing ? colors.secondary : null,
             ),
-            child: Text(author.isFollowing ? context.tr('following') : context.tr('follow')),
+            child: Text(isFollowing ? context.tr('following') : context.tr('follow')),
           ),
         ],
       ),
     );
-  }
-
-  String _formatCount(int count) {
-    if (count >= 1000000) return '${(count / 1000000).toStringAsFixed(1)}M';
-    if (count >= 1000) return '${(count / 1000).toStringAsFixed(1)}K';
-    return count.toString();
   }
 }
 

@@ -80,7 +80,7 @@ class L10n {
 
     'edit_profile': {'en': 'Edit Profile', 'mn': 'Профайл засах'},
     'follow': {'en': 'Follow', 'mn': 'Дагах'},
-    'followers': {'en': 'Followers', 'mn': 'Дагагчид'},
+    'works': {'en': 'works', 'mn': 'зохиол'},
     'following': {'en': 'Following', 'mn': 'Дагаж буй'},
     'published_stories': {'en': 'Published Stories', 'mn': 'Нийтэлсэн түүхүүд'},
     'favorites': {'en': 'Favorites', 'mn': 'Дуртай'},
@@ -142,6 +142,7 @@ class L10n {
     'classic_poem': {'en': 'Mongolian poetry', 'mn': 'Монгол яруу найраг'},
     'source_archive': {'en': 'Public domain. Text: Wikisource.', 'mn': 'Нийтийн өмч. Эх бичвэр: Wikisource.'},
     'source_retold': {'en': 'Folk tale, retold by DREAMINK.', 'mn': 'Ардын үлгэр. DREAMINK-ийн найруулга.'},
+    'source_abridged': {'en': 'Public domain. Translated and shortened by DREAMINK.', 'mn': 'Нийтийн өмч. DREAMINK-ийн товчилсон орчуулга.'},
     'source_translated': {'en': 'Public domain. Translated by DREAMINK.', 'mn': 'Нийтийн өмч. DREAMINK-ийн орчуулга.'},
     'previous': {'en': 'Previous', 'mn': 'Өмнөх'},
     'next_chapter': {'en': 'Next chapter', 'mn': 'Дараагийн бүлэг'},

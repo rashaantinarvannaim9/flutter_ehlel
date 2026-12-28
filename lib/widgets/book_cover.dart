@@ -409,8 +409,12 @@ class InitialAvatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final words = name.trim().split(RegExp(r'\s+')).where((word) => word.isNotEmpty);
-    final initials = words.take(2).map((word) => word.characters.first.toUpperCase()).join();
+    final words = name.trim().split(RegExp(r'\s+')).where((word) => word.isNotEmpty).toList();
+    // Нэр, овгийн эхний үсэг: “А. П. Чехов” → АЧ
+    final initials = [
+      if (words.isNotEmpty) words.first,
+      if (words.length > 1) words.last,
+    ].map((word) => word.characters.first.toUpperCase()).join();
     return CircleAvatar(
       radius: radius,
       backgroundColor: _colors[CoverPalette.seedOf(name) % _colors.length],

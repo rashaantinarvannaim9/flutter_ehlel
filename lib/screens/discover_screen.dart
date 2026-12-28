@@ -103,7 +103,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
     final authors = query.isEmpty || _genres.isNotEmpty
         ? const <AuthorItem>[]
         : DiscoverSampleData.popularAuthors
-              .where((author) => author.name.toLowerCase().contains(query))
+              .where((author) => '${author.name} ${author.fullName}'.toLowerCase().contains(query))
               .toList();
     return [
       if (_genres.isNotEmpty)
@@ -192,7 +192,9 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
         children: [
           for (final author in DiscoverSampleData.popularAuthors)
             AuthorCard(
-              author: author.copyWith(isFollowing: store.isFollowing(author.id)),
+              author: author,
+              isFollowing: store.isFollowing(author.id),
+              onTap: () => openAuthor(context, author),
               onFollowTap: () => store.toggleFollow(author.id),
             ),
         ],

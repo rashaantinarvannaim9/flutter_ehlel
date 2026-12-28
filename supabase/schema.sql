@@ -84,7 +84,8 @@ from unnest(array[
     'mn-dorno-salkhi', 'mn-terguulegch-tsetseg', 'mn-chiglersen-setgel', 'mn-ulemjiin-chanar',
     'mn-ertnii-yeruul', 'mn-erkhii-mergen', 'mn-khukhuu-namjil', 'mn-temee-ever',
     'mn-arvan-khoyor-jil', 'mn-alun-goa', 'mn-kharaatsai', 'mn-tuulai-arslan',
-    'w-match-girl', 'w-star-money', 'w-aesop'
+    'w-match-girl', 'w-star-money', 'w-aesop', 'w-tolstoi',
+    'w-chekhov', 'w-gibran', 'w-happy-prince', 'w-magi'
   ]) as id
 on conflict (id) do nothing;
 

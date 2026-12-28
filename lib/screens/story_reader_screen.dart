@@ -9,6 +9,7 @@ import '../widgets/common_widgets.dart';
 import '../widgets/story_feedback.dart';
 import '../widgets/story_rich_text.dart';
 import 'public_profile_screen.dart';
+import 'story_list_screen.dart';
 
 void openStory(BuildContext context, StoryItem story) {
   Navigator.of(context)
@@ -200,9 +201,11 @@ class _StoryReaderScreenState extends State<StoryReaderScreen> {
             ),
             const SizedBox(height: 8),
             GestureDetector(
-              onTap: story.authorId == null
-                  ? null
-                  : () => openPublicProfile(context, story.authorId!),
+              onTap: switch ((story.authorId, DiscoverSampleData.authorNamed(story.authorName))) {
+                (final id?, _) => () => openPublicProfile(context, id),
+                (_, final author?) => () => openAuthor(context, author),
+                _ => null,
+              },
               child: MetaText(
                 [
                   story.authorName,

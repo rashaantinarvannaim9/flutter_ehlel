@@ -50,39 +50,28 @@ class StoryItem {
   }
 }
 
-/// Author model for popular authors section
+/// Апп дахь зохиолуудын зохиолч
 class AuthorItem {
   const AuthorItem({
     required this.id,
     required this.name,
+    required this.fullName,
+    required this.years,
     required this.bio,
-    required this.avatarUrl,
-    required this.followersCount,
-    required this.storiesCount,
-    this.isFollowing = false,
   });
 
   final String id;
-  final String name;
-  final String bio;
-  final String avatarUrl;
-  final int followersCount;
-  final int storiesCount;
-  final bool isFollowing;
 
-  AuthorItem copyWith({
-    bool? isFollowing,
-  }) {
-    return AuthorItem(
-      id: id,
-      name: name,
-      bio: bio,
-      avatarUrl: avatarUrl,
-      followersCount: followersCount,
-      storiesCount: storiesCount,
-      isFollowing: isFollowing ?? this.isFollowing,
-    );
-  }
+  /// [StoryItem.authorName]-тэй таарах богино нэр
+  final String name;
+  final String fullName;
+  final String years;
+  final String bio;
+
+  List<StoryItem> get stories => [
+    for (final story in DiscoverSampleData.allStories)
+      if (story.authorName == name) story,
+  ];
 }
 
 /// Quote model for Quote of the Day
@@ -206,48 +195,99 @@ class DiscoverSampleData {
       ?classicStory(id)?.item,
   ];
 
-  static List<AuthorItem> get popularAuthors => [
-        AuthorItem(
-          id: 'a1',
-          name: 'Нийл Гэйман',
-          bio: 'Орчин үеийн домог, уран зөгнөлт түүхийн мастэр зохиолч',
-          avatarUrl: 'https://picsum.photos/seed/gaiman/100/100',
-          followersCount: 2400000,
-          storiesCount: 47,
-        ),
-        AuthorItem(
-          id: 'a2',
-          name: 'Маргарет Этвуд',
-          bio: 'Уран зөгнөл, яруу найргийн шагналт зохиолч',
-          avatarUrl: 'https://picsum.photos/seed/atwood/100/100',
-          followersCount: 1800000,
-          storiesCount: 38,
-        ),
-        AuthorItem(
-          id: 'a3',
-          name: 'Харуки Мураками',
-          bio: 'Бодит ба зүүдний ертөнцийг хослуулсан сурреалист зохиолч',
-          avatarUrl: 'https://picsum.photos/seed/murakami/100/100',
-          followersCount: 2100000,
-          storiesCount: 32,
-        ),
-        AuthorItem(
-          id: 'a4',
-          name: 'Чимаманда Нгози Адичи',
-          bio: 'Таних ой, феминизм, соёлын сэдвийг судалдаг Нигерийн зохиолч',
-          avatarUrl: 'https://picsum.photos/seed/adichie/100/100',
-          followersCount: 1500000,
-          storiesCount: 24,
-        ),
-        AuthorItem(
-          id: 'a5',
-          name: 'Брэндон Сандерсон',
-          bio: 'Нарийн бүтэцтэй шидийн ертөнцөөрөө алдартай эпик фэнтези зохиолч',
-          avatarUrl: 'https://picsum.photos/seed/sanderson/100/100',
-          followersCount: 1900000,
-          storiesCount: 56,
-        ),
-      ];
+  static const popularAuthors = <AuthorItem>[
+    AuthorItem(
+      id: 'natsagdorj',
+      name: 'Д. Нацагдорж',
+      fullName: 'Дашдоржийн Нацагдорж',
+      years: '1906–1937',
+      bio:
+          'Монголын орчин үеийн уран зохиолыг үндэслэгчдийн нэг, зохиолч, яруу найрагч. “Миний нутаг” шүлгээрээ алдартай.',
+    ),
+    AuthorItem(
+      id: 'injannash',
+      name: 'В. Инжаннаш',
+      fullName: 'Ванчинбалын Инжаннаш',
+      years: '1837–1892',
+      bio:
+          'XIX зууны монгол уран зохиолын нэрт төлөөлөгч. “Хөх судар” түүхэн романыг бичсэн.',
+    ),
+    AuthorItem(
+      id: 'danzanravjaa',
+      name: 'Д. Данзанравжаа',
+      fullName: 'Дулдуйтын Данзанравжаа',
+      years: '1803–1856',
+      bio:
+          'Говийн догшин ноён хутагт. Яруу найрагч, соён гэгээрүүлэгч, жүжгийн болон хөгжмийн зохиолч.',
+    ),
+    AuthorItem(
+      id: 'tolstoi',
+      name: 'Л. Н. Толстой',
+      fullName: 'Лев Николаевич Толстой',
+      years: '1828–1910',
+      bio:
+          'Оросын их зохиолч. “Дайн ба энх”, “Анна Каренина” романуудын зохиогч.',
+    ),
+    AuthorItem(
+      id: 'chekhov',
+      name: 'А. П. Чехов',
+      fullName: 'Антон Павлович Чехов',
+      years: '1860–1904',
+      bio:
+          'Оросын зохиолч, жүжгийн зохиолч, эмч. Богино өгүүллэгийн мастер.',
+    ),
+    AuthorItem(
+      id: 'wilde',
+      name: 'Оскар Уайльд',
+      fullName: 'Оскар Уайльд',
+      years: '1854–1900',
+      bio:
+          'Ирландын зохиолч, яруу найрагч. “Дориан Грейн хөрөг” романы зохиогч.',
+    ),
+    AuthorItem(
+      id: 'ohenry',
+      name: 'О. Хенри',
+      fullName: 'О. Хенри (Уильям Сидни Портер)',
+      years: '1862–1910',
+      bio:
+          'Санаанд оромгүй төгсгөлтэй богино өгүүллэгээрээ алдартай Америкийн зохиолч.',
+    ),
+    AuthorItem(
+      id: 'gibran',
+      name: 'Халил Жибран',
+      fullName: 'Халил Жибран',
+      years: '1883–1931',
+      bio:
+          'Ливан гаралтай Америкийн зохиолч, яруу найрагч, зураач. “Зөнч” номын зохиогч.',
+    ),
+    AuthorItem(
+      id: 'andersen',
+      name: 'Х. К. Андерсен',
+      fullName: 'Ханс Кристиан Андерсен',
+      years: '1805–1875',
+      bio:
+          'Данийн зохиолч, үлгэрч. “Муухай дэгдээхэй”, “Цасан хатан” үлгэрүүдийн зохиогч.',
+    ),
+    AuthorItem(
+      id: 'grimm',
+      name: 'Ах дүү Гримм',
+      fullName: 'Якоб ба Вильгельм Гримм',
+      years: '1785–1863',
+      bio:
+          'Герман ардын үлгэрийг цуглуулж хэвлүүлсэн ах дүү эрдэмтэд.',
+    ),
+    AuthorItem(
+      id: 'aesop',
+      name: 'Эзоп',
+      fullName: 'Эзоп',
+      years: 'МЭӨ VI зуун',
+      bio:
+          'Эртний Грекийн домогт үлгэрч. Амьтдын тухай ёгт үлгэрүүд нь түүний нэртэй холбоотой.',
+    ),
+  ];
+
+  static AuthorItem? authorNamed(String name) =>
+      popularAuthors.where((author) => author.name == name).firstOrNull;
 
   static QuoteItem get quoteOfTheDay => const QuoteItem(
         id: 'q1',

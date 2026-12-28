@@ -33,6 +33,66 @@ void openAuthorList(BuildContext context, String title, {bool followedOnly = fal
   );
 }
 
+void openAuthor(BuildContext context, AuthorItem author) {
+  Navigator.of(context)
+      .push(MaterialPageRoute<void>(builder: (_) => _AuthorScreen(author: author)));
+}
+
+/// Зохиолчийн тухай ба апп дахь зохиолууд нь
+class _AuthorScreen extends StatelessWidget {
+  const _AuthorScreen({required this.author});
+
+  final AuthorItem author;
+
+  @override
+  Widget build(BuildContext context) {
+    final store = context.watch<StoryStore>();
+    final stories = author.stories;
+    return Scaffold(
+      appBar: AppBar(),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(20, 4, 20, 40),
+        children: [
+          Center(child: InitialAvatar(name: author.name, radius: 48)),
+          const SizedBox(height: 16),
+          Text(
+            author.fullName,
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              fontFamily: 'Lora',
+              fontSize: 24,
+              height: 1.3,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Center(child: MetaText(author.years)),
+          const SizedBox(height: 12),
+          Text(
+            author.bio,
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 15, height: 1.5),
+          ),
+          const SizedBox(height: 16),
+          Center(
+            child: OutlinedButton(
+              onPressed: () => store.toggleFollow(author.id),
+              child: Text(context.tr(store.isFollowing(author.id) ? 'following' : 'follow')),
+            ),
+          ),
+          const SizedBox(height: 24),
+          Text(
+            '${stories.length} ${context.tr('works')}',
+            style: const TextStyle(fontFamily: 'Lora', fontSize: 20, fontWeight: FontWeight.w600),
+          ),
+          const SizedBox(height: 16),
+          StoryGrid(stories: stories),
+        ],
+      ),
+    );
+  }
+}
+
 /// Гурван баганатай хавтаснуудын тор
 class StoryGrid extends StatelessWidget {
   const StoryGrid({super.key, required this.stories});
@@ -141,6 +201,7 @@ class AuthorRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final store = context.watch<StoryStore>();
     return ListTile(
+      onTap: () => openAuthor(context, author),
       contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
       leading: InitialAvatar(name: author.name, radius: 26),
       title: Text(
