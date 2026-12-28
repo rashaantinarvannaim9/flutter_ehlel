@@ -272,7 +272,10 @@ class Cloud {
       works: [
         for (final row in works)
           if (row['story'] case final Map<String, dynamic> story)
-            samples[story['id']] ?? _storyItem(story),
+            // Аппаас хасагдсан жишээ номд зохиогч байхгүй тул алгасна.
+            if (samples[story['id']] ?? (story['author'] == null ? null : _storyItem(story))
+                case final item?)
+              item,
       ],
       stories: stories.map(_storyItem).toList(),
     );

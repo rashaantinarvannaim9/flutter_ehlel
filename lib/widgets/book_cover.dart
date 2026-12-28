@@ -24,6 +24,14 @@ class CoverPalette {
     'Historical Fiction': [CoverPalette(Color(0xFF4B5570), Color(0xFF8792AE), Color(0xFFF4EBDD))],
     'Literary Fiction': [CoverPalette(Color(0xFF34589C), Color(0xFF7C9AD6), Color(0xFFF6F9FF))],
     'Self-Help': [CoverPalette(Color(0xFF2A6F97), Color(0xFF73AFCF), Color(0xFFF5FAFF))],
+    'Poetry': [
+      CoverPalette(Color(0xFF6A4A7D), Color(0xFFAE8CC2), Color(0xFFFBF3FF)),
+      CoverPalette(Color(0xFF2F6F7E), Color(0xFF78B3BF), Color(0xFFF2FCFF)),
+    ],
+    'Folk Tale': [
+      CoverPalette(Color(0xFF8A5A2E), Color(0xFFD2A066), Color(0xFFFFF6E6)),
+      CoverPalette(Color(0xFF7D3F3A), Color(0xFFC58377), Color(0xFFFFF1EA)),
+    ],
     'Horror': [CoverPalette(Color(0xFF1F1B33), Color(0xFF4F4275), Color(0xFFE4A9BE))],
   };
 
@@ -262,6 +270,44 @@ class _CoverPainter extends CustomPainter {
         );
         canvas.drawRect(Rect.fromLTWH(w * .34, h * .67, w * .07, h * .06), accent);
         canvas.drawRect(Rect.fromLTWH(w * .58, h * .73, w * .07, h * .06), accent);
+      case 'Folk Tale':
+        // Уулын цаанаас мандах нар, хажууд нь гэр.
+        final left = (seed ~/ 2).isEven;
+        canvas.drawCircle(Offset(w * (left ? .3 : .7), h * .52), w * .14, accent);
+        _hill(canvas, size, .64, left ? .1 : -.1, mid);
+        final x = w * (left ? .66 : .34);
+        canvas.drawPath(
+          _poly([
+            Offset(x - w * .2, h * .73),
+            Offset(x - w * .05, h * .66),
+            Offset(x + w * .05, h * .66),
+            Offset(x + w * .2, h * .73),
+            Offset(x + w * .18, h * .84),
+            Offset(x - w * .18, h * .84),
+          ]),
+          accent,
+        );
+        canvas.drawRect(Rect.fromLTRB(x - w * .05, h * .75, x + w * .05, h * .84), base);
+        canvas.drawRect(Rect.fromLTRB(0, h * .84, w, h), base);
+      case 'Poetry':
+        // Салхинд найгах өвс, цэцэг.
+        for (var i = 0; i < 6; i++) {
+          final x = w * (.14 + i * .145);
+          final top = Offset(
+            x + w * (random.nextDouble() * .12 - .02),
+            h * (.46 + random.nextDouble() * .24),
+          );
+          canvas.drawPath(
+            Path()
+              ..moveTo(x, h)
+              ..quadraticBezierTo(x - w * .05, h * .8, top.dx, top.dy),
+            Paint()
+              ..color = palette.mid
+              ..style = PaintingStyle.stroke
+              ..strokeWidth = w * .018,
+          );
+          canvas.drawCircle(top, w * (.03 + random.nextDouble() * .025), i.isEven ? accent : mid);
+        }
       default:
         _hill(canvas, size, .62, .08, mid);
         _hill(canvas, size, .76, -.08, accent);

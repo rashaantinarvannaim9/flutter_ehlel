@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../l10n/app_localizations.dart';
-import '../models/demo_story_text.dart';
+import '../models/classic_stories.dart';
 import '../models/discover_models.dart';
 import '../state/story_store.dart';
 import '../widgets/common_widgets.dart';
@@ -27,9 +27,7 @@ class StoryReaderScreen extends StatefulWidget {
 class _StoryReaderScreenState extends State<StoryReaderScreen> {
   final _scroll = ScrollController();
   late final StoryStore _store = context.read<StoryStore>();
-  late final bool _isDemo = DiscoverSampleData.allStories.any(
-    (story) => story.id == widget.story.id,
-  );
+  late final ClassicStory? _classic = classicStory(widget.story.id);
 
   /// Бусдын зохиолыг серверээс татаж дуустал хоосон
   List<({String title, String body})> _chapters = const [];
@@ -41,8 +39,8 @@ class _StoryReaderScreenState extends State<StoryReaderScreen> {
   void initState() {
     super.initState();
     final own = _store.userStory(widget.story.id);
-    if (_isDemo) {
-      _show(demoChapters);
+    if (_classic case final classic?) {
+      _show([(title: '', body: classic.body)]);
     } else if (own != null) {
       _delta = own.delta;
       _show([(title: '', body: own.body)]);
@@ -205,22 +203,14 @@ class _StoryReaderScreenState extends State<StoryReaderScreen> {
               onTap: story.authorId == null
                   ? null
                   : () => openPublicProfile(context, story.authorId!),
-              child: MetaText('${story.authorName} · ${context.l10n.genre(story.genre)}'),
-            ),
-            if (_isDemo) ...[
-              const SizedBox(height: 16),
-              Container(
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: colors.secondary,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Text(
-                  context.tr('demo_text_note'),
-                  style: TextStyle(fontSize: 13, height: 1.45, color: colors.onSurface),
-                ),
+              child: MetaText(
+                [
+                  story.authorName,
+                  context.l10n.genre(story.genre),
+                  if (_classic case final classic? when classic.year.isNotEmpty) classic.year,
+                ].join(' · '),
               ),
-            ],
+            ),
             const SizedBox(height: 28),
             if (chapter.title.isNotEmpty) ...[
               Text(
@@ -234,7 +224,7 @@ class _StoryReaderScreenState extends State<StoryReaderScreen> {
               ),
               const SizedBox(height: 16),
             ],
-            if (_isDemo)
+            if (_classic != null)
               SelectableText(
                 chapter.body,
                 style: TextStyle(
@@ -246,6 +236,10 @@ class _StoryReaderScreenState extends State<StoryReaderScreen> {
               )
             else
               StoryRichText(body: chapter.body, delta: _delta, size: store.fontSize),
+            if (_classic case final classic?) ...[
+              const SizedBox(height: 20),
+              MetaText(context.tr('source_${classic.source.name}')),
+            ],
             const SizedBox(height: 36),
             Row(
               children: [

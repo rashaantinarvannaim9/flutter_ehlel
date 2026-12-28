@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../l10n/app_localizations.dart';
+import '../models/classic_stories.dart';
 import '../models/discover_models.dart';
 import '../state/story_store.dart';
 import '../theme/app_theme.dart';
@@ -149,9 +150,6 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
   }
 
   List<Widget> _buildSections(BuildContext context, StoryStore store) {
-    final featured = DiscoverSampleData.featuredStories;
-    final trending = DiscoverSampleData.trendingStories;
-    final recommended = DiscoverSampleData.recommendedStories;
     final quote = DiscoverSampleData.quoteOfTheDay;
 
     Widget header(String key, List<StoryItem> stories) => SectionHeader(
@@ -171,27 +169,20 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
           ],
         ),
       ],
-      header('featured_stories', featured),
-      HorizontalRail(
-        children: [
-          for (final story in featured)
-            SizedBox(
-              width: MediaQuery.sizeOf(context).width - 56,
-              child: FeaturedStoryBanner(story: story, onTap: () => openStory(context, story)),
-            ),
-        ],
-      ),
-      header('trending_now', trending),
-      HorizontalRail(
-        children: [
-          for (final story in trending)
-            TrendingStoryCard(
-              story: story.copyWith(isFavorite: store.isFavorite(story.id)),
-              onTap: () => openStory(context, story),
-              onFavoriteTap: () => store.toggleFavorite(story.id),
-            ),
-        ],
-      ),
+      for (final section in ClassicSection.values) ...[
+        header('classic_${section.name}', classicItems(section)),
+        HorizontalRail(
+          children: [
+            for (final story in classicItems(section))
+              BookTile(
+                story: story,
+                width: 118,
+                meta: MetaText(story.authorName),
+                onTap: () => openStory(context, story),
+              ),
+          ],
+        ),
+      ],
       SectionHeader(
         title: context.tr('popular_authors'),
         actionLabel: context.tr('see_all'),
@@ -203,17 +194,6 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
             AuthorCard(
               author: author.copyWith(isFollowing: store.isFollowing(author.id)),
               onFollowTap: () => store.toggleFollow(author.id),
-            ),
-        ],
-      ),
-      header('recommended_for_you', recommended),
-      HorizontalRail(
-        children: [
-          for (final story in recommended)
-            RecommendedStoryCard(
-              story: story.copyWith(isBookmarked: store.isBookmarked(story.id)),
-              onTap: () => openStory(context, story),
-              onBookmarkTap: () => store.toggleBookmark(story.id),
             ),
         ],
       ),

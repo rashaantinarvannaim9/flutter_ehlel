@@ -64,8 +64,8 @@ class StoryStore extends ChangeNotifier {
   // --- Ачаалах, нэвтрэх ---------------------------------------------------------
 
   void _load() {
-    _favorites = _loadSet('favorites', (story) => story.isFavorite);
-    _bookmarks = _loadSet('bookmarks', (story) => story.isBookmarked);
+    _favorites = (_prefs.getStringList(_key('favorites')) ?? []).toSet();
+    _bookmarks = (_prefs.getStringList(_key('bookmarks')) ?? []).toSet();
     _followed = (_prefs.getStringList(_key('followed_authors')) ?? []).toSet();
     _savedQuotes = (_prefs.getStringList(_key('saved_quotes')) ?? []).toSet();
     _fontSize = _prefs.getDouble('reader_font_size') ?? 18;
@@ -105,14 +105,6 @@ class StoryStore extends ChangeNotifier {
   static List<UserStory> _decodeStories(String json) => (jsonDecode(json) as List)
       .map((story) => UserStory.fromJson(story as Map<String, dynamic>))
       .toList();
-
-  Set<String> _loadSet(String name, bool Function(StoryItem) isSample) {
-    final saved = _prefs.getStringList(_key(name));
-    if (saved != null) return saved.toSet();
-    // Жишээ like, хадгалалт зөвхөн сервергүй горимд
-    if (cloud != null) return {};
-    return DiscoverSampleData.allStories.where(isSample).map((story) => story.id).toSet();
-  }
 
   /// Нэвтэрсэн хэрэглэгчийн өгөгдлийг нээнэ.
   Future<void> openAccount(String uid) async {

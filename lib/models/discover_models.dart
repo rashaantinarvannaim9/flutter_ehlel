@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
+import 'classic_stories.dart';
 
 /// Data models for Discover screen
 
@@ -16,9 +17,6 @@ class StoryItem {
     required this.genre,
     required this.rating,
     required this.readTimeMinutes,
-    this.isFeatured = false,
-    this.isFavorite = false,
-    this.isBookmarked = false,
   });
 
   final String id;
@@ -33,13 +31,8 @@ class StoryItem {
   final String genre;
   final double rating;
   final int readTimeMinutes;
-  final bool isFeatured;
-  final bool isFavorite;
-  final bool isBookmarked;
 
   StoryItem copyWith({
-    bool? isFavorite,
-    bool? isBookmarked,
     double? rating,
   }) {
     return StoryItem(
@@ -53,9 +46,6 @@ class StoryItem {
       genre: genre,
       rating: rating ?? this.rating,
       readTimeMinutes: readTimeMinutes,
-      isFeatured: isFeatured,
-      isFavorite: isFavorite ?? this.isFavorite,
-      isBookmarked: isBookmarked ?? this.isBookmarked,
     );
   }
 }
@@ -192,117 +182,29 @@ const storyGenres = [
   'Horror',
   'Young Adult',
   'Non-Fiction',
+  'Poetry',
+  'Folk Tale',
 ];
 
 /// Sample data for Discover screen
 class DiscoverSampleData {
-  static List<StoryItem> get allStories =>
-      [...featuredStories, ...trendingStories, ...recommendedStories];
+  /// Апп дотор бэлэн байгаа бүх зохиол
+  static final List<StoryItem> allStories = [for (final story in classicStories) story.item];
 
-  static List<StoryItem> get featuredStories => [
-        StoryItem(
-          id: '1',
-          title: 'Шөнө дундын номын сан',
-          description:
-              'Амь ба үхлийн зааг дээр нэгэн номын сан бий. Нора Сийд Шөнө дундын номын санд очиж, амьдралаа дахин зөв болгох боломж олно.',
-          coverImageUrl: 'https://picsum.photos/seed/midnight/400/600',
-          authorName: 'Мэтт Хэйг',
-          authorAvatarUrl: 'https://picsum.photos/seed/author1/100/100',
-          genre: 'Fantasy',
-          rating: 4.8,
-          readTimeMinutes: 12,
-          isFeatured: true,
-        ),
-        StoryItem(
-          id: '2',
-          title: 'Төслийн “Хэйл Мэри”',
-          description:
-              'Райланд Грэйс хүн төрөлхтөн болон дэлхийг аврах сүүлийн боломжийн аянд ганцаараа үлдсэн амьд хүн юм.',
-          coverImageUrl: 'https://picsum.photos/seed/hailmary/400/600',
-          authorName: 'Энди Вейр',
-          authorAvatarUrl: 'https://picsum.photos/seed/author2/100/100',
-          genre: 'Sci-Fi',
-          rating: 4.9,
-          readTimeMinutes: 15,
-          isFeatured: true,
-        ),
-        StoryItem(
-          id: '3',
-          title: 'Клара ба Нар',
-          description:
-              'Дэлгүүрийн буланд зогсож буй хиймэл найз Клара хүмүүсийн зан төлөвийг анхааралтай ажиглаж, ертөнцийг өөрийнхөөрөө ойлгож эхэлнэ.',
-          coverImageUrl: 'https://picsum.photos/seed/klara/400/600',
-          authorName: 'Казуо Ишигуро',
-          authorAvatarUrl: 'https://picsum.photos/seed/author3/100/100',
-          genre: 'Literary Fiction',
-          rating: 4.5,
-          readTimeMinutes: 10,
-          isFeatured: true,
-        ),
-      ];
-
-  static List<StoryItem> get trendingStories => [
-        StoryItem(
-          id: '4',
-          title: 'Маргааш, маргааш, маргааш',
-          description:
-              'Хувь хүн, бүтээлч байдал, хүний харилцааны хэрэгцээний тухай сэтгэл хөдөлгөм түүх.',
-          coverImageUrl: 'https://picsum.photos/seed/tomorrow/300/450',
-          authorName: 'Габриэль Зевин',
-          authorAvatarUrl: 'https://picsum.photos/seed/author4/100/100',
-          genre: 'Romance',
-          rating: 4.7,
-          readTimeMinutes: 14,
-        ),
-        StoryItem(
-          id: '5',
-          title: 'Эвелин Хюгогийн долоон нөхөр',
-          description:
-              'Холливудын домогт од Эвелин Хюго өөрийн гялалзсан, шуугиант амьдралын үнэнийг эцэст нь хэлэхээр шийднэ.',
-          coverImageUrl: 'https://picsum.photos/seed/evelyn/300/450',
-          authorName: 'Тэйлор Женкинс Рийд',
-          authorAvatarUrl: 'https://picsum.photos/seed/author5/100/100',
-          genre: 'Historical Fiction',
-          rating: 4.8,
-          readTimeMinutes: 11,
-        ),
-        StoryItem(
-          id: '6',
-          title: 'Атом зуршил',
-          description:
-              'Сайн зуршил төлөвшүүлж, муу зуршлаасаа салахад туслах энгийн бөгөөд үр дүнтэй арга.',
-          coverImageUrl: 'https://picsum.photos/seed/atomic/300/450',
-          authorName: 'Жеймс Клир',
-          authorAvatarUrl: 'https://picsum.photos/seed/author6/100/100',
-          genre: 'Self-Help',
-          rating: 4.9,
-          readTimeMinutes: 8,
-        ),
-        StoryItem(
-          id: '7',
-          title: 'Чимээгүй өвчтөн',
-          description:
-              'Алисия Беренсоны амьдрал төгс мэт санагдах байсан ч нөхрөө буудсны дараа тэр үг дуугүй болно.',
-          coverImageUrl: 'https://picsum.photos/seed/silent/300/450',
-          authorName: 'Алекс Михаэлидэс',
-          authorAvatarUrl: 'https://picsum.photos/seed/author7/100/100',
-          genre: 'Thriller',
-          rating: 4.6,
-          readTimeMinutes: 9,
-        ),
-        StoryItem(
-          id: '8',
-          title: 'Хавчнууд дуулдаг газар',
-          description:
-              'Нууцлаг мөрдөн байцаалт, өсөж төлөвших түүх, байгалийн гоо үзэсгэлийг шингээсэн бүтээл.',
-          coverImageUrl: 'https://picsum.photos/seed/crawdads/300/450',
-          authorName: 'Делиа Оуэнс',
-          authorAvatarUrl: 'https://picsum.photos/seed/author8/100/100',
-          genre: 'Mystery',
-          rating: 4.7,
-          readTimeMinutes: 13,
-        ),
-      ];
+  /// Нүүр хуудсанд санал болгох, төрөл бүрээс сонгосон зохиолууд
+  static final List<StoryItem> recommendedStories = [
+    for (final id in const [
+      'mn-shuvuun-saaral',
+      'mn-erkhii-mergen',
+      'mn-minii-nutag',
+      'w-match-girl',
+      'mn-khudoo-tal',
+      'mn-khukhuu-namjil',
+      'mn-ulemjiin-chanar',
+      'mn-khuuchin-khuu',
+    ])
+      ?classicStory(id)?.item,
+  ];
 
   static List<AuthorItem> get popularAuthors => [
         AuthorItem(
@@ -344,61 +246,6 @@ class DiscoverSampleData {
           avatarUrl: 'https://picsum.photos/seed/sanderson/100/100',
           followersCount: 1900000,
           storiesCount: 56,
-        ),
-      ];
-
-  static List<StoryItem> get recommendedStories => [
-        StoryItem(
-          id: 'r1',
-          title: 'Адди Ларюгийн үл үзэгдэх амьдрал',
-          description: '18-р зууны Францад хийгдсэн хувь заяаны хэлцэл.',
-          coverImageUrl: 'https://picsum.photos/seed/addie/250/350',
-          authorName: 'В.Е. Шваб',
-          authorAvatarUrl: 'https://picsum.photos/seed/schwab/100/100',
-          genre: 'Fantasy',
-          rating: 4.6,
-          readTimeMinutes: 12,
-          isFavorite: false,
-          isBookmarked: false,
-        ),
-        StoryItem(
-          id: 'r2',
-          title: 'Мексикийн готик',
-          description: '1950-иад оны Мексикийн нэгэн нууцлаг байшин.',
-          coverImageUrl: 'https://picsum.photos/seed/gothic/250/350',
-          authorName: 'Сильвиа Морено-Гарсиа',
-          authorAvatarUrl: 'https://picsum.photos/seed/moreno/100/100',
-          genre: 'Horror',
-          rating: 4.4,
-          readTimeMinutes: 10,
-          isFavorite: false,
-          isBookmarked: true,
-        ),
-        StoryItem(
-          id: 'r3',
-          title: 'Хөх тэнгисийн эргийн байшин',
-          description: 'Ид шидийн арал, нууцлаг асрамжийн газар.',
-          coverImageUrl: 'https://picsum.photos/seed/cerulean/250/350',
-          authorName: 'Ти Жэй Клун',
-          authorAvatarUrl: 'https://picsum.photos/seed/klune/100/100',
-          genre: 'Fantasy',
-          rating: 4.8,
-          readTimeMinutes: 11,
-          isFavorite: true,
-          isBookmarked: false,
-        ),
-        StoryItem(
-          id: 'r4',
-          title: 'Дөрөв дэх жигүүр',
-          description: 'Луу, дайны коллеж, амь насаараа өрсөлдөх сорилтууд.',
-          coverImageUrl: 'https://picsum.photos/seed/fourth/250/350',
-          authorName: 'Ребекка Яррос',
-          authorAvatarUrl: 'https://picsum.photos/seed/yarros/100/100',
-          genre: 'Fantasy',
-          rating: 4.7,
-          readTimeMinutes: 15,
-          isFavorite: false,
-          isBookmarked: false,
         ),
       ];
 

@@ -72,10 +72,20 @@ create table if not exists public.profile_works (
 );
 create index if not exists profile_works_story on public.profile_works (story_id);
 
--- Апп доторх жишээ номууд: сэтгэгдэл, үнэлгээ холбогдох мөрүүд
+-- Апп доторх сонгодог зохиолууд: сэтгэгдэл, үнэлгээ холбогдох мөрүүд (lib/models/classic_stories.dart)
 insert into public.stories (id, title, genre, published)
-select id, 'demo', 'demo', true
-from unnest(array['1','2','3','4','5','6','7','8','r1','r2','r3','r4']) as id
+select id, 'classic', 'demo', true
+from unnest(array[
+    'mn-khuuchin-khuu', 'mn-shuvuun-saaral', 'mn-soyolyg-gaikhav', 'mn-khudoo-tal',
+    'mn-lambugain-nulims', 'mn-tsagaan-sar', 'mn-uzegdeegui-yum', 'mn-minii-nutag',
+    'mn-durvun-tsag', 'mn-od', 'mn-khenz-khurga', 'mn-yanag',
+    'mn-nuuts-yanag', 'mn-ider-khoyor', 'mn-als-gazar', 'mn-tsenkherlen',
+    'mn-guanzny-khuukhen', 'mn-shansonet', 'mn-uvchtunii-duu', 'mn-urgui-bol-bayan',
+    'mn-dorno-salkhi', 'mn-terguulegch-tsetseg', 'mn-chiglersen-setgel', 'mn-ulemjiin-chanar',
+    'mn-ertnii-yeruul', 'mn-erkhii-mergen', 'mn-khukhuu-namjil', 'mn-temee-ever',
+    'mn-arvan-khoyor-jil', 'mn-alun-goa', 'mn-kharaatsai', 'mn-tuulai-arslan',
+    'w-match-girl', 'w-star-money', 'w-aesop'
+  ]) as id
 on conflict (id) do nothing;
 
 -- ---------------------------------------------------------------------------

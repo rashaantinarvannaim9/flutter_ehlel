@@ -173,7 +173,7 @@ class HomePage extends StatelessWidget {
                 BookTile(
                   story: story,
                   width: 140,
-                  meta: RatingText(story: story),
+                  meta: MetaText(story.authorName),
                   onTap: () => openStory(context, story),
                 ),
             ],
