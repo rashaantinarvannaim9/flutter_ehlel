@@ -121,12 +121,14 @@ class StoryGrid extends StatelessWidget {
 class StoryRow extends StatelessWidget {
   const StoryRow({
     super.key,
+    this.storyId,
     required this.title,
     required this.genre,
     required this.meta,
     required this.onTap,
   });
 
+  final String? storyId;
   final String title;
   final String genre;
   final String meta;
@@ -140,7 +142,7 @@ class StoryRow extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
         child: Row(
           children: [
-            BookCover(title: title, genre: genre, width: 52),
+            BookCover(storyId: storyId, title: title, genre: genre, width: 52),
             const SizedBox(width: 16),
             Expanded(
               child: Column(

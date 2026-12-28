@@ -3,6 +3,9 @@ import 'dart:math';
 import '../models/discover_models.dart';
 
 /// Минутад 180 үг уншина гэж тооцно.
+int countWords(String text) =>
+    text.split(RegExp(r'\s+')).where((word) => word.isNotEmpty).length;
+
 int readingMinutes(int words) => (words / 180).ceil().clamp(1, 999);
 
 String knownGenre(Object? genre) =>
@@ -38,7 +41,7 @@ class UserStory {
   /// Фонт, хэмжээ, өнгө зэрэг хэлбэржүүлэлт (Quill Delta JSON). Хуучин түүхэд байхгүй.
   final String? delta;
 
-  int get words => body.split(RegExp(r'\s+')).where((word) => word.isNotEmpty).length;
+  int get words => countWords(body);
 
   Map<String, dynamic> toJson() => {
     'id': id,

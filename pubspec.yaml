@@ -29,6 +29,7 @@ flutter:
     - assets/dreamink_logo.png
     - assets/dreamink_logo_light.png
     - assets/dreamink-sketch-paper-v5.svg
+    - assets/covers/
   fonts:
     - family: Lora
       fonts:

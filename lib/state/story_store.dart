@@ -1,9 +1,11 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../models/daily_quotes.dart';
 import '../models/discover_models.dart';
 import '../services/cloud.dart';
 import 'story_models.dart';
@@ -32,6 +34,9 @@ class StoryStore extends ChangeNotifier {
   Set<String> _bookmarks = {};
   Set<String> _followed = {};
   Set<String> _savedQuotes = {};
+
+  /// Зохиол уншсан өдрүүд: 2026-12-29
+  Set<String> _readingDays = {};
   double _fontSize = 18;
   Uint8List? _photo;
   List<UserStory> _userStories = [];
@@ -68,6 +73,7 @@ class StoryStore extends ChangeNotifier {
     _bookmarks = (_prefs.getStringList(_key('bookmarks')) ?? []).toSet();
     _followed = (_prefs.getStringList(_key('followed_authors')) ?? []).toSet();
     _savedQuotes = (_prefs.getStringList(_key('saved_quotes')) ?? []).toSet();
+    _readingDays = (_prefs.getStringList(_key('reading_days')) ?? []).toSet();
     _fontSize = _prefs.getDouble('reader_font_size') ?? 18;
     _unsent = (_prefs.getStringList(_key('unsent_stories')) ?? []).toSet();
     _unsentDeletes = (_prefs.getStringList(_key('unsent_deletes')) ?? []).toSet();
@@ -132,6 +138,7 @@ class StoryStore extends ChangeNotifier {
     'followed_authors',
     'saved_quotes',
     'reading_positions',
+    'reading_days',
     'story_ratings',
     'profile_works',
   ];
@@ -305,6 +312,37 @@ class StoryStore extends ChangeNotifier {
   bool isBookmarked(String id) => _bookmarks.contains(id);
   bool isFollowing(String id) => _followed.contains(id);
   bool isQuoteSaved(String id) => _savedQuotes.contains(id);
+
+  /// Сүүлд хадгалсан нь эхэндээ
+  List<QuoteItem> get savedQuotes {
+    final byId = {for (final quote in dailyQuotes) quote.id: quote};
+    return [for (final id in _savedQuotes.toList().reversed) ?byId[id]];
+  }
+
+  static String _dayKey(DateTime day) =>
+      DateTime(day.year, day.month, day.day).toIso8601String().substring(0, 10);
+  static DateTime _dayBefore(DateTime day) => DateTime(day.year, day.month, day.day - 1);
+
+  bool readOn(DateTime day) => _readingDays.contains(_dayKey(day));
+
+  int _streakEnding(DateTime day) {
+    var count = 0;
+    while (readOn(day)) {
+      count++;
+      day = _dayBefore(day);
+    }
+    return count;
+  }
+
+  /// Дараалан уншсан өдөр. Өнөөдөр хараахан уншаагүй бол өчигдрийг хүртэл тоолно.
+  int get streak {
+    final now = DateTime.now();
+    return _streakEnding(readOn(now) ? now : _dayBefore(now));
+  }
+
+  int get bestStreak =>
+      _readingDays.fold(0, (best, day) => math.max(best, _streakEnding(DateTime.parse(day))));
+
   bool isOnProfile(String id) => _profileWorks.contains(id);
 
   /// Түүх серверт хадгалагдсан уу. Сервергүй үед үргэлж true.
@@ -575,6 +613,14 @@ class StoryStore extends ChangeNotifier {
     _positions[id] = position;
     notifyListeners();
     await _savePositions();
+  }
+
+  /// Өнөөдрийг уншсан өдөр болгоно. Өнөөдөр анх удаа бол true.
+  bool markReadToday() {
+    if (!_readingDays.add(_dayKey(DateTime.now()))) return false;
+    notifyListeners();
+    unawaited(_prefs.setStringList(_key('reading_days'), _readingDays.toList()));
+    return true;
   }
 
   Future<void> _savePositions() => _prefs.setString(

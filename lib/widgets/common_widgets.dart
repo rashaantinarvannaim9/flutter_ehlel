@@ -154,6 +154,7 @@ class BookTile extends StatelessWidget {
             Stack(
               children: [
                 BookCover(
+                  storyId: story.id,
                   title: story.title,
                   genre: story.genre,
                   author: showAuthor ? story.authorName : null,
@@ -419,71 +420,6 @@ class AuthorCard extends StatelessWidget {
               backgroundColor: isFollowing ? colors.secondary : null,
             ),
             child: Text(isFollowing ? context.tr('following') : context.tr('follow')),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Quote of the Day card
-class QuoteOfTheDayCard extends StatelessWidget {
-  const QuoteOfTheDayCard({
-    super.key,
-    required this.quote,
-    required this.onCopy,
-    required this.onSave,
-  });
-
-  final QuoteItem quote;
-  final VoidCallback onCopy;
-  final VoidCallback onSave;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    return Container(
-      padding: const EdgeInsets.fromLTRB(24, 24, 24, 12),
-      decoration: BoxDecoration(color: colors.secondary, borderRadius: BorderRadius.circular(20)),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          MetaText(context.tr('quote_of_the_day')),
-          const SizedBox(height: 12),
-          Text(
-            '“${quote.text}”',
-            style: TextStyle(
-              fontFamily: 'Lora',
-              fontSize: 20,
-              height: 1.5,
-              color: colors.onSurface,
-            ),
-          ),
-          const SizedBox(height: 14),
-          Text(
-            quote.author,
-            style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: colors.onSurface),
-          ),
-          const SizedBox(height: 8),
-          Transform.translate(
-            offset: const Offset(-12, 0),
-            child: Row(
-              children: [
-                TextButton.icon(
-                  onPressed: onCopy,
-                  icon: const Icon(Icons.copy_rounded, size: 18),
-                  label: Text(context.tr('copy')),
-                ),
-                TextButton.icon(
-                  onPressed: onSave,
-                  icon: Icon(
-                    quote.isSaved ? Icons.bookmark_rounded : Icons.bookmark_outline_rounded,
-                    size: 18,
-                  ),
-                  label: Text(quote.isSaved ? context.tr('saved') : context.tr('save')),
-                ),
-              ],
-            ),
           ),
         ],
       ),

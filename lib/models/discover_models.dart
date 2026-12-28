@@ -74,35 +74,6 @@ class AuthorItem {
   ];
 }
 
-/// Quote model for Quote of the Day
-class QuoteItem {
-  const QuoteItem({
-    required this.id,
-    required this.text,
-    required this.author,
-    required this.authorAvatarUrl,
-    this.isSaved = false,
-  });
-
-  final String id;
-  final String text;
-  final String author;
-  final String authorAvatarUrl;
-  final bool isSaved;
-
-  QuoteItem copyWith({
-    bool? isSaved,
-  }) {
-    return QuoteItem(
-      id: id,
-      text: text,
-      author: author,
-      authorAvatarUrl: authorAvatarUrl,
-      isSaved: isSaved ?? this.isSaved,
-    );
-  }
-}
-
 /// AI Tool model for AI Tools Preview
 class AIToolItem {
   const AIToolItem({
@@ -288,14 +259,6 @@ class DiscoverSampleData {
 
   static AuthorItem? authorNamed(String name) =>
       popularAuthors.where((author) => author.name == name).firstOrNull;
-
-  static QuoteItem get quoteOfTheDay => const QuoteItem(
-        id: 'q1',
-        text:
-            'Түүх бол хүн төрөлхтний нийтлэг хэл. Энэ нь биднийг цаг хугацаа, зай, ялгааг үл харгалзан холбодог.',
-        author: 'Тахир Шах',
-        authorAvatarUrl: 'https://picsum.photos/seed/shah/100/100',
-      );
 
   static List<AIToolItem> get aiTools => [
         AIToolItem(

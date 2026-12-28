@@ -3,6 +3,8 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 
+import '../models/classic_stories.dart';
+
 /// Гурван өнгөтэй хавтасны палитр: дэвсгэр, дунд өнгө, тод өнгө.
 class CoverPalette {
   const CoverPalette(this.base, this.mid, this.accent);
@@ -46,10 +48,11 @@ class CoverPalette {
   }
 }
 
-/// Төрөл бүрт өөр зурагтай номын хавтас. Интернэт шаардахгүй.
+/// Номын хавтас. Сонгодог зохиол бүр өөрийн зурагтай (assets/covers), бусад нь төрлийнхөө зурагтай.
 class BookCover extends StatelessWidget {
   const BookCover({
     super.key,
+    this.storyId,
     required this.title,
     required this.genre,
     this.author,
@@ -57,6 +60,7 @@ class BookCover extends StatelessWidget {
     this.reserveCorner = false,
   });
 
+  final String? storyId;
   final String title;
   final String genre;
   final String? author;
@@ -70,6 +74,14 @@ class BookCover extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = CoverPalette.of(genre, title);
+    final id = storyId;
+    // Урт үг мөрөнд багтахгүй бол дундуураа тасрахын оронд үсэг нь жижгэрнэ.
+    final longest = title.split(RegExp(r'\s+')).fold(0, (n, word) => math.max(n, word.length));
+    final titleScale = longest > 10 ? 10 / longest : 1.0;
+    final hasArt = id != null && classicStory(id) != null;
+    final drawn = CustomPaint(
+      painter: _CoverPainter(genre: genre, palette: palette, seed: CoverPalette.seedOf(title)),
+    );
     return SizedBox(
       width: width,
       child: AspectRatio(
@@ -90,50 +102,62 @@ class BookCover extends StatelessWidget {
               ),
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(8),
-                child: CustomPaint(
-                  painter: _CoverPainter(
-                    genre: genre,
-                    palette: palette,
-                    seed: CoverPalette.seedOf(title),
-                  ),
-                  child: Padding(
-                    padding: EdgeInsets.fromLTRB(w * .12, w * .1, w * .08, w * .1),
-                    // Хавтас бол зураг тул үсэг нь хавтастайгаа хамт томорно.
-                    child: MediaQuery.withNoTextScaling(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            title,
-                            maxLines: 4,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontFamily: 'Lora',
-                              fontSize: w * .112,
-                              height: 1.18,
-                              fontWeight: FontWeight.w700,
-                              color: palette.accent,
-                            ),
-                          ),
-                          const Spacer(),
-                          if (author != null)
-                            Padding(
-                              padding: EdgeInsets.only(right: reserveCorner ? 36 : 0),
-                              child: Text(
-                                author!,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontSize: w * .066,
-                                  fontWeight: FontWeight.w500,
-                                  color: Colors.white.withValues(alpha: 0.9),
-                                ),
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    if (hasArt)
+                      ColoredBox(
+                        color: palette.base,
+                        child: Image.asset(
+                          'assets/covers/$id.webp',
+                          fit: BoxFit.cover,
+                          excludeFromSemantics: true,
+                          filterQuality: FilterQuality.medium,
+                          errorBuilder: (_, _, _) => drawn,
+                        ),
+                      )
+                    else
+                      drawn,
+                    const CustomPaint(painter: _ShadePainter()),
+                    Padding(
+                      padding: EdgeInsets.fromLTRB(w * .12, w * .1, w * .08, w * .1),
+                      // Хавтас бол зураг тул үсэг нь хавтастайгаа хамт томорно.
+                      child: MediaQuery.withNoTextScaling(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              title,
+                              maxLines: 4,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontFamily: 'Lora',
+                                fontSize: w * .112 * titleScale,
+                                height: 1.18,
+                                fontWeight: FontWeight.w700,
+                                color: palette.accent,
                               ),
                             ),
-                        ],
+                            const Spacer(),
+                            if (author != null)
+                              Padding(
+                                padding: EdgeInsets.only(right: reserveCorner ? 36 : 0),
+                                child: Text(
+                                  author!,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: w * .066,
+                                    fontWeight: FontWeight.w500,
+                                    color: Colors.white.withValues(alpha: 0.9),
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
                       ),
                     ),
-                  ),
+                  ],
                 ),
               ),
             );
@@ -312,7 +336,35 @@ class _CoverPainter extends CustomPainter {
         _hill(canvas, size, .62, .08, mid);
         _hill(canvas, size, .76, -.08, accent);
     }
+  }
 
+  Path _poly(List<Offset> points) => Path()..addPolygon(points, true);
+
+  void _hill(Canvas canvas, Size size, double top, double bend, Paint paint) {
+    final w = size.width;
+    final h = size.height;
+    canvas.drawPath(
+      Path()
+        ..moveTo(0, h * top)
+        ..cubicTo(w * .3, h * (top - bend), w * .65, h * (top + bend), w, h * (top - bend * .4))
+        ..lineTo(w, h)
+        ..lineTo(0, h)
+        ..close(),
+      paint,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_CoverPainter old) => old.genre != genre || old.seed != seed;
+}
+
+class _ShadePainter extends CustomPainter {
+  const _ShadePainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
     // Доод талын зохиогчийн нэрийг тод харагдуулах сүүдэр, номын нуруу.
     final rect = Offset.zero & size;
     canvas.drawRect(
@@ -335,24 +387,8 @@ class _CoverPainter extends CustomPainter {
     );
   }
 
-  Path _poly(List<Offset> points) => Path()..addPolygon(points, true);
-
-  void _hill(Canvas canvas, Size size, double top, double bend, Paint paint) {
-    final w = size.width;
-    final h = size.height;
-    canvas.drawPath(
-      Path()
-        ..moveTo(0, h * top)
-        ..cubicTo(w * .3, h * (top - bend), w * .65, h * (top + bend), w, h * (top - bend * .4))
-        ..lineTo(w, h)
-        ..lineTo(0, h)
-        ..close(),
-      paint,
-    );
-  }
-
   @override
-  bool shouldRepaint(_CoverPainter old) => old.genre != genre || old.seed != seed;
+  bool shouldRepaint(_ShadePainter old) => false;
 }
 
 /// Хэрэглэгчийн зураг: [photo] эсвэл [url]. Аль нь ч байхгүй бол нэрний эхний үсэг.

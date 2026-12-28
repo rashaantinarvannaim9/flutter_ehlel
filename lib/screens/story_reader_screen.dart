@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -35,6 +38,15 @@ class _StoryReaderScreenState extends State<StoryReaderScreen> {
   String? _delta;
   bool _loadFailed = false;
   int _chapter = 0;
+
+  // Зөвхөн нээгээд гарахыг биш, үнэхээр уншсаныг streak-д тооцно.
+  Timer? _readingTimer;
+  int _readSeconds = 0;
+  int _neededSeconds = 0;
+  bool _mustScroll = false;
+  double _startOffset = 0;
+  double _scrolled = 0;
+  DateTime _lastTouch = DateTime.now();
 
   @override
   void initState() {
@@ -77,11 +89,45 @@ class _StoryReaderScreenState extends State<StoryReaderScreen> {
         _scroll.jumpTo(_scroll.position.maxScrollExtent * saved.offset);
       }
       _save();
+      if (_store.userStory(widget.story.id) == null) _startReadingTimer();
     });
+  }
+
+  /// Унших хугацааны 40% (10 секундээс 2 минут) уншвал өнөөдөр уншсанд тооцно.
+  /// Урт зохиолыг бас гүйлгэсэн байх ёстой.
+  void _startReadingTimer() {
+    if (_store.readOn(DateTime.now())) return;
+    final words = _chapters.fold(0, (sum, chapter) => sum + countWords(chapter.body));
+    _neededSeconds = (words / 180 * 60 * 0.4).round().clamp(10, 120);
+    _mustScroll = words > 150;
+    _startOffset = _scroll.hasClients ? _scroll.offset : 0;
+    _readingTimer?.cancel();
+    _readingTimer = Timer.periodic(const Duration(seconds: 1), (_) => _countSecond());
+  }
+
+  void _countSecond() {
+    final state = WidgetsBinding.instance.lifecycleState;
+    final visible = state == null || state == AppLifecycleState.resumed;
+    // Хажуугаар нь орхичихсон бол тоолохгүй: дэлгэцэнд хүрснээс хойш 90 секунд
+    final idle = DateTime.now().difference(_lastTouch).inSeconds > 90;
+    if (!visible || idle || ModalRoute.of(context)?.isCurrent != true) return;
+    if (_scroll.hasClients) {
+      _scrolled = math.max(_scrolled, (_scroll.offset - _startOffset).abs());
+    }
+    _readSeconds++;
+    if (_readSeconds < _neededSeconds || (_mustScroll && _scrolled < 200)) return;
+    _readingTimer?.cancel();
+    if (_store.markReadToday()) {
+      showMessage(
+        context,
+        '${context.tr('streak_counted')} ${_store.streak} ${context.tr('streak_days')}',
+      );
+    }
   }
 
   @override
   void dispose() {
+    _readingTimer?.cancel();
     _scroll.dispose();
     super.dispose();
   }
@@ -182,6 +228,7 @@ class _StoryReaderScreenState extends State<StoryReaderScreen> {
       ),
       body: NotificationListener<ScrollEndNotification>(
         onNotification: (_) {
+          _lastTouch = DateTime.now();
           _save();
           return false;
         },

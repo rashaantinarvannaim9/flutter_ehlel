@@ -11,6 +11,7 @@ import '../state/story_store.dart';
 import '../theme/app_theme.dart';
 import '../widgets/book_cover.dart';
 import '../widgets/common_widgets.dart';
+import '../widgets/daily_cards.dart';
 import '../widgets/story_feedback.dart';
 import 'discover_screen.dart';
 import 'edit_profile_screen.dart';
@@ -136,6 +137,7 @@ class HomePage extends StatelessWidget {
           eyebrow: _getGreeting(context),
           title: context.tr('your_library_awaits'),
         ),
+        const _Card(child: StreakRow()),
         if (reading.isNotEmpty) ...[
           SectionHeader(
             title: context.tr('continue_reading'),
@@ -414,6 +416,8 @@ class ProfileScreen extends StatelessWidget {
                 ),
                 right: _Stat(value: '$finished', label: context.tr('finished_reading')),
               ),
+              const Divider(),
+              const StreakRow(),
             ],
           ),
         ),
@@ -440,6 +444,13 @@ class ProfileScreen extends StatelessWidget {
                 label: context.tr('favorites'),
                 count: store.favorites.length,
                 onTap: () => onOpenLibrary(LibraryTab.favorites),
+              ),
+              const Divider(indent: 56),
+              _CountRow(
+                icon: Icons.format_quote_rounded,
+                label: context.tr('saved_quotes'),
+                count: store.savedQuotes.length,
+                onTap: () => openQuotes(context, savedOnly: true),
               ),
               const Divider(indent: 56),
               _CountRow(
@@ -525,7 +536,12 @@ class _FavoriteWorks extends StatelessWidget {
                       padding: const EdgeInsets.fromLTRB(16, 12, 4, 12),
                       child: Row(
                         children: [
-                          BookCover(title: story.title, genre: story.genre, width: 52),
+                          BookCover(
+                            storyId: story.id,
+                            title: story.title,
+                            genre: story.genre,
+                            width: 52,
+                          ),
                           const SizedBox(width: 14),
                           Expanded(
                             child: Column(

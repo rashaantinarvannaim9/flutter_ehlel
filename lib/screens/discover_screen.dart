@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../l10n/app_localizations.dart';
@@ -8,6 +7,7 @@ import '../models/discover_models.dart';
 import '../state/story_store.dart';
 import '../theme/app_theme.dart';
 import '../widgets/common_widgets.dart';
+import '../widgets/daily_cards.dart';
 import 'story_list_screen.dart';
 import 'story_reader_screen.dart';
 
@@ -71,9 +71,8 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
           icon: Icons.notifications_outlined,
           tooltip: context.tr('notifications'),
           onTap: () => showMessage(context, context.tr('no_notifications')),
-          eyebrow: _greeting(context),
-          title: context.tr('find_next_favorite'),
         ),
+        DailyQuote(greeting: _greeting(context)),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 20),
           child: DiscoverSearchBar(
@@ -140,6 +139,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
         for (final author in authors) AuthorRow(author: author),
         for (final story in results)
           StoryRow(
+            storyId: story.id,
             title: story.title,
             genre: story.genre,
             meta: '${story.authorName} · ${context.l10n.genre(story.genre)}',
@@ -150,8 +150,6 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
   }
 
   List<Widget> _buildSections(BuildContext context, StoryStore store) {
-    final quote = DiscoverSampleData.quoteOfTheDay;
-
     Widget header(String key, List<StoryItem> stories) => SectionHeader(
       title: context.tr(key),
       actionLabel: context.tr('see_all'),
@@ -198,17 +196,6 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
               onFollowTap: () => store.toggleFollow(author.id),
             ),
         ],
-      ),
-      Padding(
-        padding: const EdgeInsets.fromLTRB(20, 24, 20, 8),
-        child: QuoteOfTheDayCard(
-          quote: quote.copyWith(isSaved: store.isQuoteSaved(quote.id)),
-          onCopy: () async {
-            await Clipboard.setData(ClipboardData(text: '“${quote.text}” — ${quote.author}'));
-            if (context.mounted) showMessage(context, context.tr('quote_copied'));
-          },
-          onSave: () => store.toggleQuote(quote.id),
-        ),
       ),
       SectionHeader(title: context.tr('ai_tools_preview'), showAction: false),
       for (final tool in DiscoverSampleData.aiTools)
