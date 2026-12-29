@@ -199,9 +199,11 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
             ),
         ],
       ),
-      SectionHeader(title: context.tr('ai_tools_preview'), showAction: false),
-      for (final tool in DiscoverSampleData.aiTools)
-        AIToolRow(tool: tool, onTap: () => openAiTool(context, tool)),
+      if (aiEnabled) ...[
+        SectionHeader(title: context.tr('ai_tools_preview'), showAction: false),
+        for (final tool in DiscoverSampleData.aiTools)
+          AIToolRow(tool: tool, onTap: () => openAiTool(context, tool)),
+      ],
     ];
   }
 }

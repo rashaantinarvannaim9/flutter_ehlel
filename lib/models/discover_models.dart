@@ -75,6 +75,9 @@ class AuthorItem {
   ];
 }
 
+/// AI хэрэгслүүдийг харуулах уу. Асаахын өмнө supabase/functions/ai-г Supabase дээр тавина.
+const aiEnabled = false;
+
 /// AI хэрэгсэл. [id] нь supabase/functions/ai доторх нэртэй ижил.
 class AIToolItem {
   const AIToolItem({

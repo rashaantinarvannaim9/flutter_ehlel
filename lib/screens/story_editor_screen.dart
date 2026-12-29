@@ -318,19 +318,21 @@ class _StoryEditorScreenState extends State<StoryEditorScreen> {
             EditorToolbar(
               controller: _body,
               focusNode: _bodyFocus,
-              leading: PopupMenuButton<AIToolItem>(
-                tooltip: context.tr('ai_assist'),
-                onSelected: _openAi,
-                itemBuilder: (_) => [
-                  for (final tool in DiscoverSampleData.aiTools)
-                    PopupMenuItem(value: tool, child: Text(tool.title)),
-                ],
-                child: SizedBox(
-                  width: 42,
-                  height: 40,
-                  child: Icon(Icons.auto_awesome_rounded, size: 22, color: colors.primary),
-                ),
-              ),
+              leading: !aiEnabled
+                  ? null
+                  : PopupMenuButton<AIToolItem>(
+                      tooltip: context.tr('ai_assist'),
+                      onSelected: _openAi,
+                      itemBuilder: (_) => [
+                        for (final tool in DiscoverSampleData.aiTools)
+                          PopupMenuItem(value: tool, child: Text(tool.title)),
+                      ],
+                      child: SizedBox(
+                        width: 42,
+                        height: 40,
+                        child: Icon(Icons.auto_awesome_rounded, size: 22, color: colors.primary),
+                      ),
+                    ),
             ),
             Expanded(
               child: SingleChildScrollView(

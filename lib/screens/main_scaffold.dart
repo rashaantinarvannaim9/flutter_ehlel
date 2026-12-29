@@ -268,9 +268,11 @@ class WriteScreen extends StatelessWidget {
             meta: '${story.words} ${context.tr('words').toLowerCase()}',
             onTap: () => openEditor(context, story),
           ),
-        SectionHeader(title: context.tr('ai_writing_tools'), showAction: false),
-        for (final tool in DiscoverSampleData.aiTools)
-          AIToolRow(tool: tool, onTap: () => openAiTool(context, tool)),
+        if (aiEnabled) ...[
+          SectionHeader(title: context.tr('ai_writing_tools'), showAction: false),
+          for (final tool in DiscoverSampleData.aiTools)
+            AIToolRow(tool: tool, onTap: () => openAiTool(context, tool)),
+        ],
       ],
     );
   }
