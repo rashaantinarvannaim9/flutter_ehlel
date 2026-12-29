@@ -87,19 +87,20 @@ class Cloud {
   final SupabaseClient _client;
 
   static const _author = 'author:profiles!author_id(id,nickname,photo_path)';
-  String get _listColumns => 'id,title,genre,excerpt,words,$_author${_hasCovers ? ',cover' : ''}';
+  String get _listColumns =>
+      'id,title,genre,excerpt,words,cover,$_author${_hasBooks ? ',book_id,part,chapter' : ''}';
 
-  /// Серверт хавтасны багана нэмэгдсэн үү (supabase/schema.sql-ийг дахин ажиллуулсан эсэх)
-  bool get hasCovers => _hasCovers;
-  bool _hasCovers = true;
+  /// Серверт бүлэг, дагах, мэдэгдэл нэмэгдсэн үү (supabase/schema.sql-ийг дахин ажиллуулсан эсэх)
+  bool get hasBooks => _hasBooks;
+  bool _hasBooks = true;
 
-  /// Багана хараахан байхгүй бол хавтасгүйгээр дахин оролдоно.
-  Future<T> _withCovers<T>(Future<T> Function() action) async {
+  /// Багана хараахан байхгүй бол бүлэггүйгээр дахин оролдоно.
+  Future<T> _withBooks<T>(Future<T> Function() action) async {
     try {
       return await action();
     } on PostgrestException catch (error) {
       if (error.code != '42703' && error.code != 'PGRST204') rethrow;
-      _hasCovers = false;
+      _hasBooks = false;
       return action();
     }
   }
@@ -150,13 +151,15 @@ class Cloud {
   Future<CloudSnapshot> fetchAll(String uid) async {
     final (profile, own, others, likes, ratings, works, stats) = await (
       fetchProfile(uid),
-      _withCovers(
+      _withBooks(
         () async => await _client
             .from('stories')
-            .select('id,title,body,delta,genre,published,updated_at${_hasCovers ? ',cover' : ''}')
+            .select(
+              'id,title,body,delta,genre,published,updated_at,cover${_hasBooks ? ',book_id,part,chapter' : ''}',
+            )
             .eq('author_id', uid),
       ),
-      _withCovers(
+      _withBooks(
         () async => await _client
             .from('stories')
             .select(_listColumns)
@@ -206,6 +209,9 @@ class Cloud {
             body: row['body'] as String,
             delta: row['delta'] as String?,
             cover: row['cover'] as String?,
+            bookId: row['book_id'] as String?,
+            part: row['part'] as int? ?? 1,
+            chapter: row['chapter'] as String? ?? '',
             genre: knownGenre(row['genre']),
             published: row['published'] as bool,
             updatedAt: DateTime.parse(row['updated_at'] as String).toLocal(),
@@ -278,19 +284,18 @@ class Cloud {
   Future<void> deletePhoto(String path) => _avatars.remove([path]);
 
   /// Өөр хүний профайл: мэдээлэл, дуртай зохиол, нийтэлсэн зохиол
-  Future<({CloudProfile profile, List<StoryItem> works, List<StoryItem> stories})> publicProfile(
-    String id,
-  ) async {
-    final (profile, works, stories) = await (
+  Future<({CloudProfile profile, List<StoryItem> works, List<StoryItem> stories, int followers})>
+  publicProfile(String id) async {
+    final (profile, works, stories, followers) = await (
       fetchProfile(id),
-      _withCovers(
+      _withBooks(
         () async => await _client
             .from('profile_works')
             .select('story:stories($_listColumns)')
             .eq('user_id', id)
             .order('created_at', ascending: false),
       ),
-      _withCovers(
+      _withBooks(
         () async => await _client
             .from('stories')
             .select(_listColumns)
@@ -299,6 +304,7 @@ class Cloud {
             .order('updated_at', ascending: false)
             .limit(_publishedLimit),
       ),
+      _hasBooks ? followerCount(id) : Future.value(0),
     ).wait;
     final samples = {for (final story in DiscoverSampleData.allStories) story.id: story};
     return (
@@ -311,7 +317,8 @@ class Cloud {
                 case final item?)
               item,
       ],
-      stories: stories.map(_storyItem).toList(),
+      stories: groupBooks(stories.map(_storyItem)),
+      followers: followers,
     );
   }
 
@@ -334,6 +341,9 @@ class Cloud {
       genre: knownGenre(row['genre']),
       rating: 0,
       readTimeMinutes: readingMinutes(row['words'] as int),
+      bookId: row['book_id'] as String?,
+      part: row['part'] as int? ?? 1,
+      chapter: row['chapter'] as String? ?? '',
     );
   }
 
@@ -342,7 +352,7 @@ class Cloud {
     return (body: row['body'] as String, delta: row['delta'] as String?);
   }
 
-  Future<void> saveStory(String uid, UserStory story) => _withCovers(
+  Future<void> saveStory(String uid, UserStory story) => _withBooks(
     () async => await _client.from('stories').upsert({
       'id': story.id,
       'author_id': uid,
@@ -353,7 +363,12 @@ class Cloud {
       'genre': story.genre,
       'published': story.published,
       'updated_at': story.updatedAt.toUtc().toIso8601String(),
-      if (_hasCovers) 'cover': story.cover,
+      'cover': story.cover,
+      if (_hasBooks) ...{
+        'book_id': story.bookId,
+        'part': story.part,
+        'chapter': story.chapter.isEmpty ? null : story.chapter,
+      },
     }),
   );
 
@@ -394,6 +409,107 @@ class Cloud {
       throw const AiFailure('failed');
     }
   }
+
+  /// Нийтлэгдсэн нэг зохиол. Устсан, эсвэл ноорог болсон бол null.
+  Future<StoryItem?> storyItem(String id) async {
+    final row = await _withBooks(
+      () async => await _client
+          .from('stories')
+          .select(_listColumns)
+          .eq('id', id)
+          .eq('published', true)
+          .not('author_id', 'is', null)
+          .maybeSingle(),
+    );
+    return row == null ? null : _storyItem(row);
+  }
+
+  /// Номын нийтлэгдсэн бүлгүүд дарааллаараа
+  Future<List<StoryItem>> bookParts(String authorId, String bookId) async {
+    final rows = await _client
+        .from('stories')
+        .select(_listColumns)
+        .eq('author_id', authorId)
+        .eq('book_id', bookId)
+        .eq('published', true)
+        .order('part', ascending: true)
+        .limit(500);
+    return rows.map(_storyItem).toList();
+  }
+
+  /// Нэвтрээгүй хүн холбоосоор унших
+  Future<SharedStory?> sharedStory(String id) async {
+    final rows = await _client.rpc<List<dynamic>>('shared_story', params: {'story': id});
+    if (rows.isEmpty) return null;
+    final row = rows.first as Map<String, dynamic>;
+    return SharedStory(
+      title: row['title'] as String,
+      authorName: row['author_name'] as String,
+      genre: knownGenre(row['genre']),
+      body: row['body'] as String,
+      delta: row['delta'] as String?,
+      inBook: row['in_book'] as bool,
+      part: row['part'] as int,
+      chapter: row['chapter'] as String? ?? '',
+    );
+  }
+
+  // --- Дагах, мэдэгдэл -----------------------------------------------------------
+
+  Future<List<Person>> fetchFollowing(String uid) async {
+    final rows = await _client
+        .from('follows')
+        .select('author:profiles!author_id(id,nickname,photo_path)')
+        .eq('follower_id', uid)
+        .order('created_at', ascending: false);
+    return [
+      for (final row in rows)
+        if (row['author'] case final Map<String, dynamic> author)
+          Person(
+            id: author['id'] as String,
+            name: author['nickname'] as String,
+            photoUrl: photoUrl(author['photo_path'] as String?),
+          ),
+    ];
+  }
+
+  Future<void> setFollow(String uid, String authorId, bool on) async {
+    if (on) {
+      await _client.from('follows').upsert({
+        'follower_id': uid,
+        'author_id': authorId,
+      }, ignoreDuplicates: true);
+    } else {
+      await _client.from('follows').delete().eq('follower_id', uid).eq('author_id', authorId);
+    }
+  }
+
+  Future<int> followerCount(String authorId) =>
+      _client.rpc<int>('follower_count', params: {'author': authorId});
+
+  Future<List<AppNotice>> fetchNotices() async {
+    final rows = await _client.rpc<List<dynamic>>('my_notifications');
+    return [
+      for (final row in rows.cast<Map<String, dynamic>>())
+        AppNotice(
+          kind: row['kind'] as String,
+          total: row['total'] as int,
+          at: DateTime.parse(row['at'] as String),
+          unread: row['unread'] as bool,
+          storyId: row['story_id'] as String?,
+          title: row['title'] as String? ?? '',
+          part: row['in_book'] == true ? row['part'] as int : null,
+          actorId: row['actor_id'] as String?,
+          actorName: row['actor_name'] as String?,
+          actorPhotoUrl: photoUrl(row['actor_photo'] as String?),
+          comment: row['comment'] as String?,
+        ),
+    ];
+  }
+
+  /// [until]-аас хойш ирсэн мэдэгдэл уншаагүй хэвээр үлдэнэ.
+  Future<void> markNoticesRead(DateTime until) =>
+      _client.rpc<void>('read_notifications', params: {'until': until.toUtc().toIso8601String()});
 
   Future<void> deleteStory(String id) => _client.from('stories').delete().eq('id', id);
 

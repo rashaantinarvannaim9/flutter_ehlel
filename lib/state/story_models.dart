@@ -27,6 +27,9 @@ class UserStory {
     this.published = false,
     this.delta,
     this.cover,
+    this.bookId,
+    this.part = 1,
+    this.chapter = '',
   });
 
   static const maxTitleLength = 300;
@@ -44,7 +47,57 @@ class UserStory {
   /// 'art:<id>' бол бэлэн зураг, бусад нь серверт байгаа зургийн зам. null бол төрлийн зураг.
   final String? cover;
 
+  /// Нэг номын бүлгүүд ижил [bookId], [title], [genre], [cover]-тай. Ганц зохиолд null.
+  final String? bookId;
+  final int part;
+
+  /// Бүлгийн өөрийн нэр. Хоосон байж болно.
+  final String chapter;
+
   int get words => countWords(body);
+
+  UserStory _with({
+    required String title,
+    required String genre,
+    required String? cover,
+    required String? bookId,
+    required int part,
+    required bool published,
+  }) => UserStory(
+    id: id,
+    title: title,
+    body: body,
+    genre: genre,
+    updatedAt: updatedAt,
+    published: published,
+    delta: delta,
+    cover: cover,
+    bookId: bookId,
+    part: part,
+    chapter: chapter,
+  );
+
+  UserStory asDraft() =>
+      _with(title: title, genre: genre, cover: cover, bookId: bookId, part: part, published: false);
+
+  UserStory inBook(String bookId, int part) => _with(
+    title: title,
+    genre: genre,
+    cover: cover,
+    bookId: bookId,
+    part: part,
+    published: published,
+  );
+
+  /// Номын нэр, төрөл, хавтсыг [other] бүлгийнхтэй ижил болгоно.
+  UserStory matching(UserStory other) => _with(
+    title: other.title,
+    genre: other.genre,
+    cover: other.cover,
+    bookId: bookId,
+    part: part,
+    published: published,
+  );
 
   Map<String, dynamic> toJson() => {
     'id': id,
@@ -55,6 +108,7 @@ class UserStory {
     'published': published,
     if (delta != null) 'delta': delta,
     if (cover != null) 'cover': cover,
+    if (bookId != null) ...{'bookId': bookId, 'part': part, 'chapter': chapter},
   };
 
   factory UserStory.fromJson(Map<String, dynamic> json) => UserStory(
@@ -66,6 +120,9 @@ class UserStory {
     published: json['published'] as bool,
     delta: json['delta'] as String?,
     cover: json['cover'] as String?,
+    bookId: json['bookId'] as String?,
+    part: json['part'] as int? ?? 1,
+    chapter: json['chapter'] as String? ?? '',
   );
 }
 
@@ -109,4 +166,70 @@ class ReadingPosition {
   final int chapterCount;
 
   double get progress => ((chapter + offset) / chapterCount).clamp(0.0, 1.0);
+}
+
+/// Дагаж буй хэрэглэгч
+class Person {
+  const Person({required this.id, required this.name, this.photoUrl});
+
+  final String id;
+  final String name;
+  final String? photoUrl;
+}
+
+/// Нэг мэдэгдэл. Like, үнэлгээнд хэн өгснийг сервер хэлдэггүй тул [actorName] нь null.
+class AppNotice {
+  const AppNotice({
+    required this.kind,
+    required this.total,
+    required this.at,
+    required this.unread,
+    this.storyId,
+    this.title = '',
+    this.part,
+    this.actorId,
+    this.actorName,
+    this.actorPhotoUrl,
+    this.comment,
+  });
+
+  /// like, rating, comment, follow, story
+  final String kind;
+  final int total;
+  final DateTime at;
+  final bool unread;
+  final String? storyId;
+  final String title;
+
+  /// Бүлэгтэй номын хэддүгээр бүлэг
+  final int? part;
+  final String? actorId;
+  final String? actorName;
+  final String? actorPhotoUrl;
+  final String? comment;
+
+  String get key => '$kind/$storyId/$actorId/${at.toIso8601String()}';
+}
+
+/// Холбоосоор бүртгэлгүй уншиж буй зохиол
+class SharedStory {
+  const SharedStory({
+    required this.title,
+    required this.authorName,
+    required this.genre,
+    required this.body,
+    this.delta,
+    this.inBook = false,
+    this.part = 1,
+    this.chapter = '',
+  });
+
+  final String title;
+  final String authorName;
+  final String genre;
+  final String body;
+  final String? delta;
+  final bool inBook;
+  final int part;
+  final String chapter;
 }

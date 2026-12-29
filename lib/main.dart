@@ -12,10 +12,12 @@ import 'l10n/app_localizations.dart';
 import 'l10n/locale_provider.dart';
 import 'phone_frame.dart';
 import 'services/cloud.dart';
+import 'services/story_links.dart';
 import 'state/story_store.dart';
 import 'theme/app_theme.dart';
 import 'theme/theme_provider.dart';
 import 'screens/main_scaffold.dart';
+import 'screens/shared_story_screen.dart';
 import 'widgets/common_widgets.dart';
 
 Future<void> main() async {
@@ -90,6 +92,10 @@ class _AuthWrapperState extends State<AuthWrapper> {
   bool _isAuthenticated = false;
   bool _isRecovering = false;
 
+  /// Холбоосоор ирсэн зохиол. Нэвтэрсний дараа ч нээгдэнэ, гарахад мартагдана.
+  String? _sharedId = openedStoryId;
+  bool _joining = false;
+
   @override
   void initState() {
     super.initState();
@@ -139,6 +145,7 @@ class _AuthWrapperState extends State<AuthWrapper> {
     setState(() {
       _isAuthenticated = false;
       _isRecovering = false;
+      _sharedId = null;
     });
   }
 
@@ -185,7 +192,10 @@ class _AuthWrapperState extends State<AuthWrapper> {
       return NewPasswordPage(onDone: () => setState(() => _isRecovering = false));
     }
     if (_isAuthenticated) {
-      return MainScaffold(key: ValueKey(_cloud?.userId), onSignOut: _signOut);
+      return MainScaffold(key: ValueKey(_cloud?.userId), onSignOut: _signOut, storyId: _sharedId);
+    }
+    if (_sharedId case final id? when !_joining) {
+      return SharedStoryScreen(storyId: id, onJoin: () => setState(() => _joining = true));
     }
     return AuthPage(onAuthComplete: _onAuthComplete);
   }

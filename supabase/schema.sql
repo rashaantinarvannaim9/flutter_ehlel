@@ -318,5 +318,199 @@ $$;
 revoke execute on function public.use_ai() from public, anon;
 grant execute on function public.use_ai() to authenticated;
 
+-- ---------------------------------------------------------------------------
+-- Бүлэгтэй зохиол: нэг номын бүлгүүд ижил book_id-тай, бүлэг бүр тусдаа мөр
+-- ---------------------------------------------------------------------------
+
+alter table public.stories add column if not exists book_id text
+  check (char_length(book_id) between 1 and 64);
+alter table public.stories add column if not exists part integer not null default 1
+  check (part between 1 and 9999);
+alter table public.stories add column if not exists chapter text
+  check (char_length(chapter) <= 200);
+create index if not exists stories_book on public.stories (author_id, book_id, part)
+  where book_id is not null;
+
+-- ---------------------------------------------------------------------------
+-- Дагах
+-- ---------------------------------------------------------------------------
+
+create table if not exists public.follows (
+  follower_id uuid not null default auth.uid() references public.profiles (id) on delete cascade,
+  author_id uuid not null references public.profiles (id) on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key (follower_id, author_id),
+  check (follower_id <> author_id)
+);
+create index if not exists follows_author on public.follows (author_id);
+alter table public.follows enable row level security;
+revoke all on public.follows from anon, authenticated;
+grant select, insert, delete on public.follows to authenticated;
+
+drop policy if exists "see own follows" on public.follows;
+create policy "see own follows" on public.follows for select to authenticated
+  using (follower_id = (select auth.uid()) or author_id = (select auth.uid()));
+drop policy if exists "follow" on public.follows;
+create policy "follow" on public.follows for insert to authenticated
+  with check (follower_id = (select auth.uid()));
+drop policy if exists "unfollow" on public.follows;
+create policy "unfollow" on public.follows for delete to authenticated
+  using (follower_id = (select auth.uid()));
+
+create or replace function public.follower_count(author uuid)
+returns bigint
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select count(*) from public.follows where author_id = author;
+$$;
+revoke execute on function public.follower_count(uuid) from public, anon;
+grant execute on function public.follower_count(uuid) to authenticated;
+
+-- ---------------------------------------------------------------------------
+-- Мэдэгдэл
+-- ---------------------------------------------------------------------------
+
+-- Хүснэгтийг шууд уншуулахгүй: like, үнэлгээг хэн өгснийг my_notifications() нууна.
+create table if not exists public.notifications (
+  id bigint generated always as identity primary key,
+  user_id uuid not null references public.profiles (id) on delete cascade,
+  actor_id uuid not null references public.profiles (id) on delete cascade,
+  kind text not null check (kind in ('like', 'rating', 'comment', 'follow', 'story')),
+  story_id text references public.stories (id) on delete cascade,
+  comment_id uuid references public.comments (id) on delete cascade,
+  created_at timestamptz not null default now(),
+  read boolean not null default false
+);
+-- Like-аа аваад дахин дарах, дагахаа болиод дахин дагах нь дахин мэдэгдэхгүй.
+create unique index if not exists notifications_once on public.notifications
+  (user_id, kind, actor_id, coalesce(story_id, ''), coalesce(comment_id::text, ''));
+create index if not exists notifications_new on public.notifications (user_id, created_at desc);
+create index if not exists notifications_story on public.notifications (story_id);
+create index if not exists notifications_comment on public.notifications (comment_id);
+create index if not exists notifications_actor on public.notifications (actor_id);
+alter table public.notifications enable row level security;
+revoke all on public.notifications from anon, authenticated;
+
+create or replace function public.add_notification()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if tg_table_name = 'follows' then
+    insert into public.notifications (user_id, actor_id, kind)
+    values (new.author_id, new.follower_id, 'follow')
+    on conflict do nothing;
+  elsif tg_table_name = 'stories' then
+    -- Нийтэлсэн зохиолыг засах бүрд мэдэгдэхгүй.
+    if tg_op = 'UPDATE' then
+      if old.published then
+        return null;
+      end if;
+    end if;
+    insert into public.notifications (user_id, actor_id, kind, story_id)
+    select f.follower_id, new.author_id, 'story', new.id
+    from public.follows f where f.author_id = new.author_id
+    on conflict do nothing;
+  elsif tg_table_name = 'comments' then
+    insert into public.notifications (user_id, actor_id, kind, story_id, comment_id)
+    select s.author_id, new.user_id, 'comment', s.id, new.id
+    from public.stories s where s.id = new.story_id and s.author_id <> new.user_id
+    on conflict do nothing;
+  else
+    insert into public.notifications (user_id, actor_id, kind, story_id)
+    select s.author_id, new.user_id,
+      case tg_table_name when 'likes' then 'like' else 'rating' end, s.id
+    from public.stories s where s.id = new.story_id and s.author_id <> new.user_id
+    on conflict do nothing;
+  end if;
+  return null;
+end;
+$$;
+revoke execute on function public.add_notification() from public, anon, authenticated;
+
+drop trigger if exists notify_like on public.likes;
+create trigger notify_like after insert on public.likes
+  for each row execute function public.add_notification();
+drop trigger if exists notify_rating on public.ratings;
+create trigger notify_rating after insert on public.ratings
+  for each row execute function public.add_notification();
+drop trigger if exists notify_comment on public.comments;
+create trigger notify_comment after insert on public.comments
+  for each row execute function public.add_notification();
+drop trigger if exists notify_follow on public.follows;
+create trigger notify_follow after insert on public.follows
+  for each row execute function public.add_notification();
+drop trigger if exists notify_story on public.stories;
+create trigger notify_story after insert or update of published on public.stories
+  for each row when (new.published and new.author_id is not null)
+  execute function public.add_notification();
+
+-- Нэг зохиолын like, үнэлгээг нэгтгэж, хэн өгснийг нь хэлэхгүй.
+create or replace function public.my_notifications()
+returns table (
+  kind text, story_id text, title text, part integer, in_book boolean, actor_id uuid,
+  actor_name text, actor_photo text, comment text, total bigint, at timestamptz, unread boolean
+)
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select n.kind, n.story_id, s.title, s.part, s.book_id is not null,
+    p.id, p.nickname, p.photo_path, left(c.text, 200),
+    count(*), max(n.created_at), bool_or(not n.read)
+  from public.notifications n
+  left join public.stories s on s.id = n.story_id
+  left join public.comments c on c.id = n.comment_id
+  left join public.profiles p on p.id = n.actor_id and n.kind not in ('like', 'rating')
+  where n.user_id = (select auth.uid())
+    and (n.kind = 'follow' or s.published or s.author_id = n.user_id)
+  group by n.kind, n.story_id, s.id, p.id, c.id,
+    case when n.kind in ('like', 'rating') then 0 else n.id end
+  order by max(n.created_at) desc
+  limit 60;
+$$;
+revoke execute on function public.my_notifications() from public, anon;
+grant execute on function public.my_notifications() to authenticated;
+
+create or replace function public.read_notifications(until timestamptz)
+returns void
+language sql
+security definer
+set search_path = ''
+as $$
+  update public.notifications set read = true
+  where user_id = (select auth.uid()) and not read and created_at <= until;
+$$;
+revoke execute on function public.read_notifications(timestamptz) from public, anon;
+grant execute on function public.read_notifications(timestamptz) to authenticated;
+
+-- ---------------------------------------------------------------------------
+-- Хуваалцсан холбоос: нийтэлсэн зохиолыг бүртгэлгүй хүн дугаараар нь уншина
+-- ---------------------------------------------------------------------------
+
+create or replace function public.shared_story(story text)
+returns table (
+  title text, body text, delta text, genre text, cover text, part integer, chapter text,
+  in_book boolean, author_name text, author_photo text
+)
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select s.title, s.body, s.delta, s.genre, s.cover, s.part, s.chapter,
+    s.book_id is not null, p.nickname, p.photo_path
+  from public.stories s join public.profiles p on p.id = s.author_id
+  where s.id = story and s.published;
+$$;
+revoke execute on function public.shared_story(text) from public;
+grant execute on function public.shared_story(text) to anon, authenticated;
+
 -- API шинэ багана, функцийг шууд харна.
 notify pgrst, 'reload schema';

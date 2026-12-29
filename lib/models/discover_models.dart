@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../theme/app_theme.dart';
 import 'classic_stories.dart';
 
@@ -17,11 +18,16 @@ class StoryItem {
     required this.genre,
     required this.rating,
     required this.readTimeMinutes,
+    this.bookId,
+    this.part = 1,
+    this.chapter = '',
+    this.parts = 1,
   });
 
   final String id;
   final String title;
   final String description;
+
   /// Зохиолч сонгосон хавтас (BookCover.cover). Хоосон бол өөрийн эсвэл төрлийн зураг.
   final String coverImageUrl;
   final String authorName;
@@ -33,9 +39,15 @@ class StoryItem {
   final double rating;
   final int readTimeMinutes;
 
-  StoryItem copyWith({
-    double? rating,
-  }) {
+  /// Бүлэгтэй ном бол бүх бүлэгт нь ижил дугаар
+  final String? bookId;
+  final int part;
+  final String chapter;
+
+  /// Жагсаалтад нэг ном болж нийлсэн бүлгийн тоо ([groupBooks])
+  final int parts;
+
+  StoryItem copyWith({double? rating, int? parts}) {
     return StoryItem(
       id: id,
       title: title,
@@ -47,8 +59,24 @@ class StoryItem {
       genre: genre,
       rating: rating ?? this.rating,
       readTimeMinutes: readTimeMinutes,
+      bookId: bookId,
+      part: part,
+      chapter: chapter,
+      parts: parts ?? this.parts,
     );
   }
+}
+
+/// Нэг номын бүлгүүдийг эхний бүлгээр нь төлөөлүүлж нэг мөр болгоно.
+List<StoryItem> groupBooks(Iterable<StoryItem> stories) {
+  final books = <Object, StoryItem>{};
+  for (final story in stories) {
+    final key = story.bookId == null ? story.id : (story.authorId, story.bookId);
+    final known = books[key];
+    final first = known == null || story.part < known.part ? story : known;
+    books[key] = first.copyWith(parts: (known?.parts ?? 0) + 1);
+  }
+  return books.values.toList();
 }
 
 /// Апп дахь зохиолуудын зохиолч
@@ -126,12 +154,7 @@ class SearchFilter {
   }
 }
 
-enum SortBy {
-  relevance,
-  newest,
-  popular,
-  rating,
-}
+enum SortBy { relevance, newest, popular, rating }
 
 /// Түүхийн төрлүүд
 const storyGenres = [
@@ -176,88 +199,77 @@ class DiscoverSampleData {
       name: 'Д. Нацагдорж',
       fullName: 'Дашдоржийн Нацагдорж',
       years: '1906–1937',
-      bio:
-          'Монголын орчин үеийн уран зохиолыг үндэслэгчдийн нэг, зохиолч, яруу найрагч. “Миний нутаг” шүлгээрээ алдартай.',
+      bio: 'Монголын орчин үеийн уран зохиолыг үндэслэгчдийн нэг, зохиолч, яруу найрагч. “Миний нутаг” шүлгээрээ алдартай.',
     ),
     AuthorItem(
       id: 'injannash',
       name: 'В. Инжаннаш',
       fullName: 'Ванчинбалын Инжаннаш',
       years: '1837–1892',
-      bio:
-          'XIX зууны монгол уран зохиолын нэрт төлөөлөгч. “Хөх судар” түүхэн романыг бичсэн.',
+      bio: 'XIX зууны монгол уран зохиолын нэрт төлөөлөгч. “Хөх судар” түүхэн романыг бичсэн.',
     ),
     AuthorItem(
       id: 'danzanravjaa',
       name: 'Д. Данзанравжаа',
       fullName: 'Дулдуйтын Данзанравжаа',
       years: '1803–1856',
-      bio:
-          'Говийн догшин ноён хутагт. Яруу найрагч, соён гэгээрүүлэгч, жүжгийн болон хөгжмийн зохиолч.',
+      bio: 'Говийн догшин ноён хутагт. Яруу найрагч, соён гэгээрүүлэгч, жүжгийн болон хөгжмийн зохиолч.',
     ),
     AuthorItem(
       id: 'tolstoi',
       name: 'Л. Н. Толстой',
       fullName: 'Лев Николаевич Толстой',
       years: '1828–1910',
-      bio:
-          'Оросын их зохиолч. “Дайн ба энх”, “Анна Каренина” романуудын зохиогч.',
+      bio: 'Оросын их зохиолч. “Дайн ба энх”, “Анна Каренина” романуудын зохиогч.',
     ),
     AuthorItem(
       id: 'chekhov',
       name: 'А. П. Чехов',
       fullName: 'Антон Павлович Чехов',
       years: '1860–1904',
-      bio:
-          'Оросын зохиолч, жүжгийн зохиолч, эмч. Богино өгүүллэгийн мастер.',
+      bio: 'Оросын зохиолч, жүжгийн зохиолч, эмч. Богино өгүүллэгийн мастер.',
     ),
     AuthorItem(
       id: 'wilde',
       name: 'Оскар Уайльд',
       fullName: 'Оскар Уайльд',
       years: '1854–1900',
-      bio:
-          'Ирландын зохиолч, яруу найрагч. “Дориан Грейн хөрөг” романы зохиогч.',
+      bio: 'Ирландын зохиолч, яруу найрагч. “Дориан Грейн хөрөг” романы зохиогч.',
     ),
     AuthorItem(
       id: 'ohenry',
       name: 'О. Хенри',
       fullName: 'О. Хенри (Уильям Сидни Портер)',
       years: '1862–1910',
-      bio:
-          'Санаанд оромгүй төгсгөлтэй богино өгүүллэгээрээ алдартай Америкийн зохиолч.',
+      bio: 'Санаанд оромгүй төгсгөлтэй богино өгүүллэгээрээ алдартай Америкийн зохиолч.',
     ),
     AuthorItem(
       id: 'gibran',
       name: 'Халил Жибран',
       fullName: 'Халил Жибран',
       years: '1883–1931',
-      bio:
-          'Ливан гаралтай Америкийн зохиолч, яруу найрагч, зураач. “Зөнч” номын зохиогч.',
+      bio: 'Ливан гаралтай Америкийн зохиолч, яруу найрагч, зураач. “Зөнч” номын зохиогч.',
     ),
     AuthorItem(
       id: 'andersen',
       name: 'Х. К. Андерсен',
       fullName: 'Ханс Кристиан Андерсен',
       years: '1805–1875',
-      bio:
-          'Данийн зохиолч, үлгэрч. “Муухай дэгдээхэй”, “Цасан хатан” үлгэрүүдийн зохиогч.',
+      bio: 'Данийн зохиолч, үлгэрч. “Муухай дэгдээхэй”, “Цасан хатан” үлгэрүүдийн зохиогч.',
     ),
     AuthorItem(
       id: 'grimm',
       name: 'Ах дүү Гримм',
       fullName: 'Якоб ба Вильгельм Гримм',
       years: '1785–1863',
-      bio:
-          'Герман ардын үлгэрийг цуглуулж хэвлүүлсэн ах дүү эрдэмтэд.',
+      bio: 'Герман ардын үлгэрийг цуглуулж хэвлүүлсэн ах дүү эрдэмтэд.',
     ),
     AuthorItem(
       id: 'aesop',
       name: 'Эзоп',
       fullName: 'Эзоп',
       years: 'МЭӨ VI зуун',
-      bio:
-          'Эртний Грекийн домогт үлгэрч. Амьтдын тухай ёгт үлгэрүүд нь түүний нэртэй холбоотой.',
+      bio: 'Эртний Грекийн домогт үлгэрч. Амьтдын тухай ёгт үлгэрүүд нь түүний нэртэй холбоотой.',
     ),
   ];
 
@@ -265,35 +277,35 @@ class DiscoverSampleData {
       popularAuthors.where((author) => author.name == name).firstOrNull;
 
   static List<AIToolItem> get aiTools => [
-        AIToolItem(
-          id: 'ideas',
-          title: 'Санаа үүсгэгч',
-          description: 'Өвөрмөц түүхийн санаагаар бүтээлч сэтгэлгээгээ асаа',
-          iconName: 'lightbulb',
-          color: AppTheme.accentGold,
-          isNew: true,
-        ),
-        AIToolItem(
-          id: 'improve',
-          title: 'AI бичих туслах',
-          description: 'Ухаалаг зөвлөмжөөр бичвэрээ сайжруул',
-          iconName: 'auto_fix_high',
-          color: AppTheme.accentCoral,
-        ),
-        AIToolItem(
-          id: 'outline',
-          title: 'Өгүүлэмж зохиогч',
-          description: 'Бүтэцтэй заавраар сонирхолтой өрнөл бүтээ',
-          iconName: 'timeline',
-          color: AppTheme.accentSage,
-        ),
-        AIToolItem(
-          id: 'continue',
-          title: 'Түүхээ үргэлжлүүл',
-          description: 'Гацах хэрэггүй — дараагийн үйл явдлыг AI санал болгоё',
-          iconName: 'arrow_forward',
-          color: AppTheme.accentLavender,
-          isNew: true,
-        ),
-      ];
+    AIToolItem(
+      id: 'ideas',
+      title: 'Санаа үүсгэгч',
+      description: 'Өвөрмөц түүхийн санаагаар бүтээлч сэтгэлгээгээ асаа',
+      iconName: 'lightbulb',
+      color: AppTheme.accentGold,
+      isNew: true,
+    ),
+    AIToolItem(
+      id: 'improve',
+      title: 'AI бичих туслах',
+      description: 'Ухаалаг зөвлөмжөөр бичвэрээ сайжруул',
+      iconName: 'auto_fix_high',
+      color: AppTheme.accentCoral,
+    ),
+    AIToolItem(
+      id: 'outline',
+      title: 'Өгүүлэмж зохиогч',
+      description: 'Бүтэцтэй заавраар сонирхолтой өрнөл бүтээ',
+      iconName: 'timeline',
+      color: AppTheme.accentSage,
+    ),
+    AIToolItem(
+      id: 'continue',
+      title: 'Түүхээ үргэлжлүүл',
+      description: 'Гацах хэрэггүй — дараагийн үйл явдлыг AI санал болгоё',
+      iconName: 'arrow_forward',
+      color: AppTheme.accentLavender,
+      isNew: true,
+    ),
+  ];
 }

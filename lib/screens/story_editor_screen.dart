@@ -51,6 +51,9 @@ class _StoryEditorScreenState extends State<StoryEditorScreen> {
   late bool _published = widget.story?.published ?? false;
   late String? _cover = widget.story?.cover;
   bool _uploading = false;
+  late final _chapter = TextEditingController(text: widget.story?.chapter);
+  late final String? _bookId = widget.story?.bookId;
+  late final int _part = widget.story?.part ?? 1;
   Timer? _timer;
   bool _dirty = false;
 
@@ -65,6 +68,7 @@ class _StoryEditorScreenState extends State<StoryEditorScreen> {
     _timer?.cancel();
     _changes?.cancel();
     _title.dispose();
+    _chapter.dispose();
     _body.dispose();
     _bodyFocus.dispose();
     _scroll.dispose();
@@ -101,6 +105,9 @@ class _StoryEditorScreenState extends State<StoryEditorScreen> {
         updatedAt: DateTime.now(),
         published: _published,
         cover: _cover,
+        bookId: _bookId,
+        part: _part,
+        chapter: _chapter.text.trim(),
       ),
     );
     if (mounted) setState(() => _dirty = false);
@@ -137,11 +144,6 @@ class _StoryEditorScreenState extends State<StoryEditorScreen> {
   Future<void> _changeCover() async {
     final cloud = _store.cloud;
     if (_uploading) return;
-    // Сервер дээр хавтас хадгалах газар хараахан бэлэн биш
-    if (cloud != null && !cloud.hasCovers) {
-      showMessage(context, context.tr('cover_not_ready'));
-      return;
-    }
     final uid = cloud?.userId;
     final choice = await pickCover(
       context,
@@ -171,6 +173,21 @@ class _StoryEditorScreenState extends State<StoryEditorScreen> {
     _save();
     await _store.sendNow();
     if (_store.isSent(_id)) await _store.discardCover(old);
+  }
+
+  Future<void> _addPart() async {
+    // Сервер бүлгийг хадгалж чадахгүй бол дараагийн шинэчлэлтэд холбоо нь алга болно.
+    if (_store.cloud?.hasBooks == false) {
+      showMessage(context, context.tr('chapters_not_ready'));
+      return;
+    }
+    _save();
+    final story = _store.userStory(_id);
+    if (story == null) return;
+    final next = await _store.newPart(story);
+    if (!mounted) return;
+    Navigator.of(context)
+        .pushReplacement(MaterialPageRoute<void>(builder: (_) => StoryEditorScreen(story: next)));
   }
 
   void _openAi(AIToolItem tool) {
@@ -256,7 +273,10 @@ class _StoryEditorScreenState extends State<StoryEditorScreen> {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    final exists = context.watch<StoryStore>().userStory(_id) != null;
+    final store = context.watch<StoryStore>();
+    final saved = store.userStory(_id);
+    final exists = saved != null;
+    final inBook = _part > 1 || (saved != null && store.isBook(saved));
     final words = RegExp(r'\S+').allMatches(_text).length;
     final characters = _text.replaceAll('\n', '').characters.length;
     final titleStyle = TextStyle(
@@ -306,6 +326,11 @@ class _StoryEditorScreenState extends State<StoryEditorScreen> {
                 ),
                 if (exists)
                   PopupMenuItem(
+                    value: _addPart,
+                    child: _menuItem(Icons.playlist_add_rounded, 'add_chapter'),
+                  ),
+                if (exists)
+                  PopupMenuItem(
                     value: _delete,
                     child: _menuItem(Icons.delete_outline_rounded, 'delete'),
                   ),
@@ -338,7 +363,7 @@ class _StoryEditorScreenState extends State<StoryEditorScreen> {
               child: SingleChildScrollView(
                 controller: _scroll,
                 padding: const EdgeInsets.fromLTRB(12, 14, 12, 24),
-                child: _page(context, titleStyle),
+                child: _page(context, titleStyle, inBook),
               ),
             ),
             Material(
@@ -366,7 +391,7 @@ class _StoryEditorScreenState extends State<StoryEditorScreen> {
   }
 
   /// Word-ийн хуудас шиг цаас
-  Widget _page(BuildContext context, TextStyle titleStyle) {
+  Widget _page(BuildContext context, TextStyle titleStyle, bool inBook) {
     final colors = Theme.of(context).colorScheme;
     return Container(
       padding: const EdgeInsets.fromLTRB(24, 20, 24, 32),
@@ -449,6 +474,28 @@ class _StoryEditorScreenState extends State<StoryEditorScreen> {
               },
             ),
           ),
+          if (inBook)
+            Row(
+              children: [
+                Text(
+                  context.l10n.part(_part),
+                  style: TextStyle(fontWeight: FontWeight.w600, color: colors.primary),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: TextField(
+                    controller: _chapter,
+                    onChanged: (_) => _changed(),
+                    inputFormatters: [LengthLimitingTextInputFormatter(200)],
+                    style: TextStyle(fontFamily: 'Lora', fontSize: 18, color: colors.onSurface),
+                    decoration: _plain(
+                      context.tr('chapter_name'),
+                      TextStyle(fontFamily: 'Lora', fontSize: 18, color: colors.onSurface),
+                    ),
+                  ),
+                ),
+              ],
+            ),
           const SizedBox(height: 8),
           QuillEditor(
             controller: _body,

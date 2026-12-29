@@ -8,6 +8,7 @@ import '../l10n/app_localizations.dart';
 import '../models/classic_stories.dart';
 import '../models/discover_models.dart';
 import '../state/story_store.dart';
+import '../services/story_links.dart';
 import '../widgets/common_widgets.dart';
 import '../widgets/story_feedback.dart';
 import '../widgets/story_rich_text.dart';
@@ -17,6 +18,30 @@ import 'story_list_screen.dart';
 void openStory(BuildContext context, StoryItem story) {
   Navigator.of(context)
       .push(MaterialPageRoute<void>(builder: (_) => StoryReaderScreen(story: story)));
+}
+
+/// Мэдэгдэл, холбоосоос зохиол нээнэ. Жагсаалтад байхгүй бол серверээс хайна.
+Future<void> openStoryById(BuildContext context, String id) async {
+  final store = context.read<StoryStore>();
+  var failure = 'story_unavailable';
+  var story = store.catalogStory(id);
+  if (story == null) {
+    if (store.userStory(id) case final own?) {
+      story = store.itemOf(own);
+    } else {
+      try {
+        story = await store.cloud?.storyItem(id);
+      } catch (_) {
+        failure = 'load_failed';
+      }
+    }
+  }
+  if (!context.mounted) return;
+  if (story == null) {
+    showMessage(context, context.tr(failure));
+  } else {
+    openStory(context, story);
+  }
 }
 
 class StoryReaderScreen extends StatefulWidget {
@@ -39,6 +64,9 @@ class _StoryReaderScreenState extends State<StoryReaderScreen> {
   bool _loadFailed = false;
   int _chapter = 0;
 
+  /// Номын бүх бүлэг. Ганц зохиол, эсвэл татаж дуусаагүй бол хоосон.
+  List<StoryItem> _parts = const [];
+
   // Зөвхөн нээгээд гарахыг биш, үнэхээр уншсаныг streak-д тооцно.
   Timer? _readingTimer;
   int _readSeconds = 0;
@@ -60,6 +88,54 @@ class _StoryReaderScreenState extends State<StoryReaderScreen> {
     } else {
       _download();
     }
+    unawaited(_loadParts());
+  }
+
+  Future<void> _loadParts() async {
+    try {
+      final parts = await _store.bookParts(widget.story);
+      if (mounted) setState(() => _parts = parts);
+    } catch (error) {
+      debugPrint('Бүлгүүдийг татаж чадсангүй: $error');
+    }
+  }
+
+  void _openPart(StoryItem part) {
+    Navigator.of(context)
+        .pushReplacement(MaterialPageRoute<void>(builder: (_) => StoryReaderScreen(story: part)));
+  }
+
+  void _showParts() {
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.7),
+      builder: (sheet) => ListView(
+        shrinkWrap: true,
+        padding: const EdgeInsets.only(bottom: 24),
+        children: [
+          for (final part in _parts)
+            ListTile(
+              contentPadding: const EdgeInsets.symmetric(horizontal: 24),
+              selected: part.id == widget.story.id,
+              title: Text(
+                [
+                  context.l10n.part(part.part),
+                  if (part.chapter.isNotEmpty) part.chapter,
+                ].join(' · '),
+              ),
+              trailing: (_store.positionOf(part.id)?.progress ?? 0) >= 0.99
+                  ? const Icon(Icons.check_rounded, size: 20)
+                  : null,
+              onTap: () {
+                Navigator.pop(sheet);
+                if (part.id != widget.story.id) _openPart(part);
+              },
+            ),
+        ],
+      ),
+    );
   }
 
   Future<void> _download() async {
@@ -203,11 +279,27 @@ class _StoryReaderScreenState extends State<StoryReaderScreen> {
     final chapter = _chapters[_chapter];
     final isLast = _chapter == _chapters.length - 1;
     final favorite = store.isFavorite(story.id);
+    final at = _parts.indexWhere((part) => part.id == story.id);
+    final previousPart = at > 0 ? _parts[at - 1] : null;
+    final nextPart = at >= 0 && at < _parts.length - 1 ? _parts[at + 1] : null;
+    final own = store.userStory(story.id);
     final bookmarked = store.isBookmarked(story.id);
 
     return Scaffold(
       appBar: AppBar(
         actions: [
+          if (_parts.length > 1)
+            IconButton(
+              tooltip: context.tr('chapters'),
+              onPressed: _showParts,
+              icon: const Icon(Icons.format_list_numbered_rounded),
+            ),
+          if (own == null || own.published)
+            IconButton(
+              tooltip: context.tr('share'),
+              onPressed: () => shareStory(context, id: story.id, title: story.title),
+              icon: const Icon(Icons.share_outlined),
+            ),
           IconButton(
             tooltip: context.tr('text_size'),
             onPressed: _showTextSize,
@@ -261,6 +353,10 @@ class _StoryReaderScreenState extends State<StoryReaderScreen> {
                 ].join(' · '),
               ),
             ),
+            if (_parts.length > 1 || story.part > 1 || story.chapter.isNotEmpty) ...[
+              const SizedBox(height: 20),
+              PartTitle(part: story.part, chapter: story.chapter),
+            ],
             const SizedBox(height: 28),
             if (chapter.title.isNotEmpty) ...[
               Text(
@@ -297,18 +393,23 @@ class _StoryReaderScreenState extends State<StoryReaderScreen> {
                   OutlinedButton(
                     onPressed: () => _goTo(_chapter - 1),
                     child: Text(context.tr('previous')),
+                  )
+                else if (previousPart != null)
+                  OutlinedButton(
+                    onPressed: () => _openPart(previousPart),
+                    child: Text(context.tr('previous')),
                   ),
                 const Spacer(),
                 FilledButton(
                   onPressed: () {
                     if (isLast) {
                       _save(finished: true);
-                      Navigator.pop(context);
+                      nextPart == null ? Navigator.pop(context) : _openPart(nextPart);
                     } else {
                       _goTo(_chapter + 1);
                     }
                   },
-                  child: Text(context.tr(isLast ? 'finish' : 'next_chapter')),
+                  child: Text(context.tr(isLast && nextPart == null ? 'finish' : 'next_chapter')),
                 ),
               ],
             ),

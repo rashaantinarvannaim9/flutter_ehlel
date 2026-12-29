@@ -45,7 +45,7 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
         return ListView(
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 40),
           children: [
-            _header(context, data.profile),
+            _header(context, data.profile, data.followers),
             ..._section(context, 'favorite_works', data.works),
             ..._section(context, 'published_stories', data.stories),
           ],
@@ -54,7 +54,7 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
     ),
   );
 
-  Widget _header(BuildContext context, CloudProfile profile) => Column(
+  Widget _header(BuildContext context, CloudProfile profile, int followers) => Column(
     children: [
       ProfileAvatar(
         name: profile.nickname,
@@ -80,6 +80,21 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
         const SizedBox(height: 10),
         MetaText('${context.tr('favorite_book')}: ${profile.favoriteBook}'),
       ],
+      if (_cloud.hasBooks) ...[
+        const SizedBox(height: 10),
+        MetaText('$followers ${context.tr('followers')}'),
+        if (profile.id != _cloud.userId) ...[
+          const SizedBox(height: 14),
+          FollowButton(
+            person: Person(
+              id: profile.id,
+              name: profile.nickname,
+              photoUrl: _cloud.photoUrl(profile.photoPath),
+            ),
+            onDone: () => setState(() => _data = _cloud.publicProfile(widget.userId)),
+          ),
+        ],
+      ],
     ],
   );
 
@@ -89,4 +104,28 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
     const SizedBox(height: 14),
     if (stories.isEmpty) MetaText(context.tr('nothing_here')) else StoryGrid(stories: stories),
   ];
+}
+
+/// Хэрэглэгчийг дагах, болих товч
+class FollowButton extends StatelessWidget {
+  const FollowButton({super.key, required this.person, this.onDone});
+
+  final Person person;
+
+  /// Серверт хадгалагдсаны дараа
+  final VoidCallback? onDone;
+
+  @override
+  Widget build(BuildContext context) {
+    final store = context.watch<StoryStore>();
+    final on = store.isFollowingUser(person.id);
+    Future<void> toggle() async {
+      if (await store.toggleFollowUser(person) && context.mounted) onDone?.call();
+    }
+
+    final label = Text(context.tr(on ? 'following' : 'follow'));
+    return on
+        ? OutlinedButton(onPressed: toggle, child: label)
+        : FilledButton(onPressed: toggle, child: label);
+  }
 }

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../state/story_models.dart' show AppNotice;
+
 class L10n {
   final Locale locale;
   const L10n(this.locale);
@@ -121,7 +123,18 @@ class L10n {
     'cover_title': {'en': 'Choose a cover', 'mn': 'Хавтас сонгох'},
     'cover_upload': {'en': 'Upload your own picture', 'mn': 'Өөрийн зураг оруулах'},
     'cover_failed': {'en': 'The cover could not be uploaded. Try again.', 'mn': 'Хавтсыг илгээж чадсангүй. Дахин оролдоно уу.'},
-    'cover_not_ready': {'en': 'Covers are not ready yet.', 'mn': 'Хавтас солих хараахан бэлэн болоогүй байна.'},
+    'no_notifications_hint': {'en': 'Likes, comments, new followers and new stories by people you follow appear here.', 'mn': 'Лайк, сэтгэгдэл, шинэ дагагч болон дагаж буй хүний тань шинэ зохиол энд гарна.'},
+    'followers': {'en': 'followers', 'mn': 'дагагч'},
+    'share': {'en': 'Share', 'mn': 'Хуваалцах'},
+    'link_copied': {'en': 'Link copied. Anyone can read the story with it.', 'mn': 'Холбоосыг хууллаа. Хэн ч энэ холбоосоор зохиолыг унших боломжтой.'},
+    'story_unavailable': {'en': 'This story is not available.', 'mn': 'Энэ зохиол одоо байхгүй байна.'},
+    'story_unavailable_hint': {'en': 'The author may have deleted it or made it a draft again.', 'mn': 'Зохиолч нь устгасан эсвэл буцаагаад ноорог болгосон байж магадгүй.'},
+    'shared_title': {'en': 'Read more stories and write your own on DREAMINK.', 'mn': 'DREAMINK дээр өөр олон зохиол уншиж, өөрөө бичээрэй.'},
+    'shared_join': {'en': 'Join for free', 'mn': 'Үнэгүй бүртгүүлэх'},
+    'chapters': {'en': 'Chapters', 'mn': 'Бүлгүүд'},
+    'add_chapter': {'en': 'Add a chapter', 'mn': 'Бүлэг нэмэх'},
+    'chapter_name': {'en': 'Chapter name', 'mn': 'Бүлгийн нэр'},
+    'chapters_not_ready': {'en': 'Chapters are not ready yet.', 'mn': 'Бүлэг нэмэх хараахан бэлэн болоогүй байна.'},
     'continue': {'en': 'Continue', 'mn': 'Үргэлжлүүлэх'},
     'skip_for_now': {'en': 'Skip for now', 'mn': 'Одоохондоо алгасах'},
     'genre_prompt_title': {'en': 'What kind of stories\ndo you love?', 'mn': 'Та ямар төрлийн\nтүүхүүдэд дуртай вэ?'},
@@ -487,6 +500,48 @@ class L10n {
     final entry = _t[key];
     if (entry == null) return key;
     return entry[languageCode] ?? entry['en'] ?? key;
+  }
+
+  String part(int number) => isMn ? '$number-р бүлэг' : 'Chapter $number';
+  String parts(int count) => isMn ? '$count бүлэг' : '$count chapters';
+
+  String notice(AppNotice notice) {
+    final name = notice.actorName ?? '';
+    final title = '«${notice.title}»';
+    final total = notice.total;
+    if (isMn) {
+      final readers = total == 1 ? 'Нэг уншигч' : '$total уншигч';
+      return switch (notice.kind) {
+        'like' => '$readers $title зохиолд тань лайк дарлаа',
+        'rating' => '$readers $title зохиолыг тань үнэллээ',
+        'comment' => '$name $title зохиолд тань сэтгэгдэл бичлээ',
+        'follow' => '$name таныг дагалаа',
+        _ when notice.part != null => '$name $title номын ${notice.part}-р бүлгийг нийтэллээ',
+        _ => '$name шинэ зохиол нийтэллээ: $title',
+      };
+    }
+    final readers = total == 1 ? 'A reader' : '$total readers';
+    return switch (notice.kind) {
+      'like' => '$readers liked $title',
+      'rating' => '$readers rated $title',
+      'comment' => '$name commented on $title',
+      'follow' => '$name followed you',
+      _ when notice.part != null => '$name published ${part(notice.part!)} of $title',
+      _ => '$name published a new story: $title',
+    };
+  }
+
+  String ago(DateTime time) {
+    final passed = DateTime.now().difference(time);
+    if (passed.inMinutes < 1) return isMn ? 'Саяхан' : 'Just now';
+    if (passed.inHours < 1) {
+      return isMn ? '${passed.inMinutes} минутын өмнө' : '${passed.inMinutes} min ago';
+    }
+    if (passed.inDays < 1) return isMn ? '${passed.inHours} цагийн өмнө' : '${passed.inHours} h ago';
+    if (passed.inDays < 7) return isMn ? '${passed.inDays} өдрийн өмнө' : '${passed.inDays} d ago';
+    final day = time.toLocal();
+    String two(int value) => value.toString().padLeft(2, '0');
+    return '${day.year}.${two(day.month)}.${two(day.day)}';
   }
 
   String genre(String key) {

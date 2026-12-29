@@ -17,15 +17,19 @@ import 'discover_screen.dart';
 import 'ai_screen.dart';
 import 'edit_profile_screen.dart';
 import 'story_editor_screen.dart';
+import 'notifications_screen.dart';
 import 'story_list_screen.dart';
 import 'story_reader_screen.dart';
 
 enum LibraryTab { saved, favorites, mine }
 
 class MainScaffold extends StatefulWidget {
-  const MainScaffold({super.key, this.onSignOut});
+  const MainScaffold({super.key, this.onSignOut, this.storyId});
 
   final VoidCallback? onSignOut;
+
+  /// Холбоосоор ирсэн бол шууд нээх зохиол
+  final String? storyId;
 
   @override
   State<MainScaffold> createState() => _MainScaffoldState();
@@ -38,17 +42,27 @@ class _MainScaffoldState extends State<MainScaffold> {
   late final StoryStore _store = context.read<StoryStore>();
   late final StreamSubscription<String> _errors;
 
+  /// Өөр апп руу яваад буцаж ирэхэд шинэ мэдэгдэл харагдана.
+  late final _lifecycle = AppLifecycleListener(onResume: _store.refreshIfOld);
+
   @override
   void initState() {
     super.initState();
     _errors = _store.errors.listen((key) {
       if (mounted) showMessage(context, context.tr(key));
     });
+    _lifecycle;
+    if (widget.storyId case final id?) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) unawaited(openStoryById(context, id));
+      });
+    }
   }
 
   @override
   void dispose() {
     _errors.cancel();
+    _lifecycle.dispose();
     super.dispose();
   }
 
@@ -113,7 +127,12 @@ class _OwnStoryTile extends StatelessWidget {
     story: context.read<StoryStore>().itemOf(story),
     width: width,
     showAuthor: false,
-    meta: MetaText(context.tr(story.published ? 'published' : 'draft')),
+    meta: MetaText(
+      [
+        if (context.read<StoryStore>().isBook(story)) context.l10n.part(story.part),
+        context.tr(story.published ? 'published' : 'draft'),
+      ].join(' · '),
+    ),
     onTap: () => openEditor(context, story),
   );
 }
@@ -132,9 +151,7 @@ class HomePage extends StatelessWidget {
     return _Page(
       children: [
         ScreenHeader(
-          icon: Icons.notifications_outlined,
-          tooltip: context.tr('notifications'),
-          onTap: () => showMessage(context, context.tr('no_notifications')),
+          action: const NotificationBell(),
           eyebrow: _getGreeting(context),
           title: context.tr('your_library_awaits'),
         ),
@@ -265,7 +282,10 @@ class WriteScreen extends StatelessWidget {
             cover: store.itemOf(story).coverImageUrl,
             title: story.title,
             genre: story.genre,
-            meta: '${story.words} ${context.tr('words').toLowerCase()}',
+            meta: [
+              if (store.isBook(story)) context.l10n.part(story.part),
+              '${story.words} ${context.tr('words').toLowerCase()}',
+            ].join(' · '),
             onTap: () => openEditor(context, story),
           ),
         if (aiEnabled) ...[

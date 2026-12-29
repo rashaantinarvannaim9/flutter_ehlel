@@ -47,6 +47,8 @@ class StoryStore extends ChangeNotifier {
 
   // Серверээс ирсэн, эсвэл серверт очоогүй зүйлс
   List<StoryItem> _published = [];
+  List<Person> _following = [];
+  List<AppNotice> _notices = [];
   Map<String, StoryStats> _stats = {};
   Set<String> _unsent = {};
   Set<String> _unsentDeletes = {};
@@ -83,6 +85,8 @@ class StoryStore extends ChangeNotifier {
     final stories = _prefs.getString(_key('user_stories'));
     _userStories = stories == null ? [] : _decodeStories(stories);
     _published = [];
+    _following = [];
+    _notices = [];
     _stats = {};
     _ratings.clear();
     final ratings = _prefs.getString(_key('story_ratings'));
@@ -150,18 +154,7 @@ class StoryStore extends ChangeNotifier {
     try {
       final stories = _prefs.getString('user_stories');
       if (stories != null) {
-        final drafts = [
-          for (final story in _decodeStories(stories))
-            UserStory(
-              id: story.id,
-              title: story.title,
-              body: story.body,
-              delta: story.delta,
-              genre: story.genre,
-              cover: story.cover,
-              updatedAt: story.updatedAt,
-            ),
-        ];
+        final drafts = [for (final story in _decodeStories(stories)) story.asDraft()];
         await _prefs.setString(_key('user_stories'), _encodeStories(drafts));
         await _prefs.setStringList(_key('unsent_stories'), [for (final s in drafts) s.id]);
       }
@@ -252,6 +245,12 @@ class StoryStore extends ChangeNotifier {
       _stats = data.stats;
       notifyListeners();
       await _cacheAll(data.profile);
+      if (cloud.hasBooks) {
+        final following = await cloud.fetchFollowing(uid);
+        if (_uid != uid) return;
+        _following = following;
+        await loadNotices();
+      }
     } catch (error) {
       debugPrint('Серверээс шинэчилж чадсангүй: $error');
       if (_uid == uid) _errors.add('sync_failed');
@@ -296,6 +295,44 @@ class StoryStore extends ChangeNotifier {
     notifyListeners();
   }
 
+  // --- Мэдэгдэл, дагах ------------------------------------------------------------
+
+  /// Шинэ нь эхэндээ
+  List<AppNotice> get notices => _notices;
+  int get unreadNotices => _notices.where((notice) => notice.unread).length;
+
+  Future<void> loadNotices() async {
+    final uid = _uid;
+    final cloud = this.cloud;
+    if (cloud == null || uid == null || !cloud.hasBooks) return;
+    final notices = await cloud.fetchNotices();
+    if (_uid != uid) return;
+    _notices = notices;
+    notifyListeners();
+  }
+
+  /// Одоо жагсаалтад байгааг уншсан болгоно. Дэлгэцийн тоо шууд алга болно.
+  Future<void> markNoticesRead() async {
+    if (unreadNotices == 0) return;
+    final until = _notices.first.at;
+    await cloud!.markNoticesRead(until);
+    await loadNotices();
+  }
+
+  List<Person> get following => _following;
+  bool isFollowingUser(String id) => _following.any((person) => person.id == id);
+
+  /// Амжилттай бол true
+  Future<bool> toggleFollowUser(Person person) {
+    final previous = _following;
+    final on = !isFollowingUser(person.id);
+    _following = on
+        ? [person, ...previous]
+        : previous.where((other) => other.id != person.id).toList();
+    notifyListeners();
+    return _send((cloud, uid) => cloud.setFollow(uid, person.id, on), () => _following = previous);
+  }
+
   // --- Унших -------------------------------------------------------------------
 
   String get userName => _prefs.getString(_key('user_name')) ?? 'Reader';
@@ -305,7 +342,8 @@ class StoryStore extends ChangeNotifier {
   Uint8List? get photo => _photo;
   double get fontSize => _fontSize;
   int get followingCount =>
-      DiscoverSampleData.popularAuthors.where((author) => isFollowing(author.id)).length;
+      DiscoverSampleData.popularAuthors.where((author) => isFollowing(author.id)).length +
+      _following.length;
   int get finishedCount =>
       catalog.where((story) => (_positions[story.id]?.progress ?? 0) >= 0.99).length;
 
@@ -377,17 +415,68 @@ class StoryStore extends ChangeNotifier {
     genre: story.genre,
     rating: _stats[story.id]?.average ?? 0,
     readTimeMinutes: readingMinutes(story.words),
+    bookId: story.bookId,
+    part: story.part,
+    chapter: story.chapter,
   );
 
   /// Хэрэглэгчдийн нийтэлсэн зохиол: өөрийнх, дараа нь бусдынх
-  List<StoryItem> get communityStories => [
+  List<StoryItem> get _community => [
     for (final story in userStories)
       if (story.published) itemOf(story),
     for (final story in _published) story.copyWith(rating: _stats[story.id]?.average),
   ];
 
-  /// Апп дахь бүх уншиж болох түүх
-  List<StoryItem> get catalog => [...communityStories, ...DiscoverSampleData.allStories];
+  /// Жагсаалтад нэг ном нэг л удаа гарна.
+  List<StoryItem> get communityStories => groupBooks(_community);
+
+  /// Хайлтад гарах зохиолууд
+  List<StoryItem> get searchable => [...communityStories, ...DiscoverSampleData.allStories];
+
+  /// Апп дахь бүх уншиж болох түүх, бүлэг бүр тусдаа
+  List<StoryItem> get catalog => [..._community, ...DiscoverSampleData.allStories];
+
+  StoryItem? catalogStory(String id) => catalog.where((story) => story.id == id).firstOrNull;
+
+  /// Уншигчид харагдах бүлгүүд дарааллаараа. Ганц зохиол бол хоосон.
+  Future<List<StoryItem>> bookParts(StoryItem story) async {
+    final bookId = story.bookId;
+    final authorId = story.authorId;
+    if (bookId == null) return const [];
+    if (authorId != _uid && cloud != null) return cloud!.bookParts(authorId!, bookId);
+    return [
+      for (final own in ownParts(bookId))
+        if (own.published) itemOf(own),
+    ];
+  }
+
+  /// Өөрийн номын бүх бүлэг, ноорогтойгоо
+  List<UserStory> ownParts(String? bookId) => bookId == null
+      ? const []
+      : (_userStories.where((story) => story.bookId == bookId).toList()
+          ..sort((a, b) => a.part.compareTo(b.part)));
+
+  /// Нэгээс олон бүлэгтэй юу
+  bool isBook(UserStory story) => ownParts(story.bookId).length > 1;
+
+  /// [story]-ийн номд залгах шинэ, хоосон бүлэг. Ганц зохиол байсан бол 1-р бүлэг болно.
+  Future<UserStory> newPart(UserStory story) async {
+    var first = story;
+    if (story.bookId == null) {
+      first = story.inBook(story.id, 1);
+      await saveStory(first);
+    }
+    return UserStory(
+      id: newStoryId(),
+      title: first.title,
+      body: '',
+      genre: first.genre,
+      cover: first.cover,
+      bookId: first.bookId,
+      part: ownParts(first.bookId).last.part + 1,
+      updatedAt: DateTime.now(),
+    );
+  }
 
   List<StoryItem> get favorites => catalog.where((story) => isFavorite(story.id)).toList();
   List<StoryItem> get bookmarks => catalog.where((story) => isBookmarked(story.id)).toList();
@@ -637,21 +726,40 @@ class StoryStore extends ChangeNotifier {
 
   // --- Өөрийн түүх --------------------------------------------------------------
 
+  void _markUnsent(String id) {
+    if (cloud == null) return;
+    _touched.add(id);
+    _unsent.add(id);
+    _schedulePush(const Duration(seconds: 2));
+  }
+
   Future<void> saveStory(UserStory story) async {
-    _userStories = [story, ..._userStories.where((other) => other.id != story.id)];
-    if (cloud != null) {
-      _touched.add(story.id);
-      _unsent.add(story.id);
-      _schedulePush(const Duration(seconds: 2));
-    }
+    _userStories = [
+      story,
+      for (final other in _userStories)
+        if (other.id != story.id) _sharingBook(other, story),
+    ];
+    _markUnsent(story.id);
     notifyListeners();
     await _saveUnsent();
     await _saveStories();
   }
 
+  /// Номын нэр, төрөл, хавтсыг нэг бүлэгт солиход бусад бүлэгт нь ч солигдоно.
+  UserStory _sharingBook(UserStory other, UserStory saved) {
+    if (saved.bookId == null || other.bookId != saved.bookId) return other;
+    if (other.title == saved.title && other.genre == saved.genre && other.cover == saved.cover) {
+      return other;
+    }
+    _markUnsent(other.id);
+    return other.matching(saved);
+  }
+
   /// Хэрэггүй болсон зургийг серверээс арилгана. Болохгүй бол зүгээр үлдэнэ.
   Future<void> discardCover(String? cover) async {
     if (cloud == null || cover == null || cover.startsWith('art:')) return;
+    // Өөр бүлэг ашигласаар байгаа, эсвэл сервер дээр хараахан солигдоогүй байж болно.
+    if (_unsent.isNotEmpty || _userStories.any((story) => story.cover == cover)) return;
     try {
       await cloud!.deleteCover(cover);
     } catch (error) {
@@ -660,8 +768,22 @@ class StoryStore extends ChangeNotifier {
   }
 
   Future<void> deleteStory(String id) async {
-    unawaited(discardCover(userStory(id)?.cover));
+    final deleted = userStory(id);
     _userStories = _userStories.where((story) => story.id != id).toList();
+    // Дундаас нь бүлэг устгавал дараагийнх нь дугаар урагшилна.
+    if (deleted?.bookId case final bookId?) {
+      _userStories = [
+        for (final story in _userStories)
+          if (story.bookId == bookId && story.part > deleted!.part)
+            story.inBook(bookId, story.part - 1)
+          else
+            story,
+      ];
+      for (final story in ownParts(bookId)) {
+        if (story.part >= deleted!.part) _markUnsent(story.id);
+      }
+    }
+    unawaited(discardCover(deleted?.cover));
     if (cloud != null) {
       _touched.add(id);
       _unsent.remove(id);

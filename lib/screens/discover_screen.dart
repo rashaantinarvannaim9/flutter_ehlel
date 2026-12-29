@@ -9,6 +9,7 @@ import '../theme/app_theme.dart';
 import '../widgets/common_widgets.dart';
 import '../widgets/daily_cards.dart';
 import 'ai_screen.dart';
+import 'notifications_screen.dart';
 import 'story_list_screen.dart';
 import 'story_reader_screen.dart';
 
@@ -33,7 +34,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
 
   List<StoryItem> _results(StoryStore store) {
     final words = _search.text.toLowerCase().split(RegExp(r'\s+')).where((w) => w.isNotEmpty);
-    return store.catalog.where((story) {
+    return store.searchable.where((story) {
       if (_genres.isNotEmpty && !_genres.contains(story.genre)) return false;
       final text = [
         story.title,
@@ -68,11 +69,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
       physics: const BouncingScrollPhysics(),
       padding: const EdgeInsets.only(bottom: 32),
       children: [
-        ScreenHeader(
-          icon: Icons.notifications_outlined,
-          tooltip: context.tr('notifications'),
-          onTap: () => showMessage(context, context.tr('no_notifications')),
-        ),
+        ScreenHeader(action: const NotificationBell()),
         DailyQuote(greeting: _greeting(context)),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -144,7 +141,11 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
             cover: story.coverImageUrl,
             title: story.title,
             genre: story.genre,
-            meta: '${story.authorName} · ${context.l10n.genre(story.genre)}',
+            meta: [
+              story.authorName,
+              context.l10n.genre(story.genre),
+              if (story.parts > 1) context.l10n.parts(story.parts),
+            ].join(' · '),
             onTap: () => openStory(context, story),
           ),
       ],
@@ -165,7 +166,12 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
         HorizontalRail(
           children: [
             for (final story in community.take(20))
-              BookTile(story: story, width: 118, onTap: () => openStory(context, story)),
+              BookTile(
+                story: story,
+                width: 118,
+                meta: story.parts > 1 ? MetaText(context.l10n.parts(story.parts)) : null,
+                onTap: () => openStory(context, story),
+              ),
           ],
         ),
       ],

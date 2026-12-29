@@ -6,6 +6,7 @@ import '../models/discover_models.dart';
 import '../state/story_store.dart';
 import '../widgets/book_cover.dart';
 import '../widgets/common_widgets.dart';
+import 'public_profile_screen.dart';
 import 'story_reader_screen.dart';
 
 void openStoryList(BuildContext context, String title, List<StoryItem> stories) {
@@ -109,7 +110,7 @@ class StoryGrid extends StatelessWidget {
           BookTile(
             story: story,
             width: (box.maxWidth - 32) / 3 - 0.01,
-            meta: MetaText(story.authorName),
+            meta: MetaText(story.parts > 1 ? context.l10n.parts(story.parts) : story.authorName),
             onTap: () => openStory(context, story),
           ),
       ],
@@ -185,13 +186,34 @@ class _AuthorList extends StatelessWidget {
     final authors = DiscoverSampleData.popularAuthors
         .where((author) => !followedOnly || store.isFollowing(author.id))
         .toList();
-    if (authors.isEmpty) {
+    final people = followedOnly ? store.following : const <Person>[];
+    if (authors.isEmpty && people.isEmpty) {
       return Padding(
         padding: const EdgeInsets.all(20),
         child: Text(context.tr('no_followed'), style: const TextStyle(fontSize: 16)),
       );
     }
-    return ListView(children: [for (final author in authors) AuthorRow(author: author)]);
+    return ListView(
+      children: [
+        for (final person in people)
+          ListTile(
+            onTap: () => openPublicProfile(context, person.id),
+            contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+            leading: ProfileAvatar(
+              name: person.name,
+              photo: null,
+              url: person.photoUrl,
+              radius: 26,
+            ),
+            title: Text(
+              person.name,
+              style: const TextStyle(fontFamily: 'Lora', fontSize: 16, fontWeight: FontWeight.w600),
+            ),
+            trailing: FollowButton(person: person),
+          ),
+        for (final author in authors) AuthorRow(author: author),
+      ],
+    );
   }
 }
 

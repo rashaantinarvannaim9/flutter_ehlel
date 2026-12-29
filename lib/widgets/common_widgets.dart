@@ -19,11 +19,9 @@ void showMessage(BuildContext context, String message) {
 
 /// Үндсэн хуудас бүрийн дээд мөр: лого, нэр, нэг товч.
 class ScreenHeader extends StatelessWidget {
-  const ScreenHeader({super.key, this.icon, this.tooltip, this.onTap, this.eyebrow, this.title});
+  const ScreenHeader({super.key, this.action, this.eyebrow, this.title});
 
-  final IconData? icon;
-  final String? tooltip;
-  final VoidCallback? onTap;
+  final Widget? action;
   final String? eyebrow;
   final String? title;
 
@@ -50,12 +48,7 @@ class ScreenHeader extends StatelessWidget {
               ),
               const Spacer(),
               const ThemeToggleButton(),
-              if (icon != null)
-                IconButton(
-                  onPressed: onTap,
-                  tooltip: tooltip,
-                  icon: Icon(icon, color: colors.onSurface),
-                ),
+              ?action,
             ],
           ),
           if (title != null) ...[
@@ -207,6 +200,26 @@ class MetaText extends StatelessWidget {
     maxLines: 1,
     overflow: TextOverflow.ellipsis,
     style: TextStyle(fontSize: 13, color: color ?? _muted(context)),
+  );
+}
+
+/// Номын хэддүгээр бүлэг, ямар нэртэй
+class PartTitle extends StatelessWidget {
+  const PartTitle({super.key, required this.part, required this.chapter});
+
+  final int part;
+  final String chapter;
+
+  @override
+  Widget build(BuildContext context) => Text(
+    [context.l10n.part(part), if (chapter.isNotEmpty) chapter].join(' · '),
+    style: TextStyle(
+      fontFamily: 'Lora',
+      fontSize: 20,
+      height: 1.3,
+      fontWeight: FontWeight.w600,
+      color: Theme.of(context).colorScheme.onSurface,
+    ),
   );
 }
 
